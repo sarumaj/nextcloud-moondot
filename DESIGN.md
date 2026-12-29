@@ -3,8 +3,10 @@
 Moondot is a Nextcloud app that turns a folder of the user's Files (the *wiki root*) into a
 Markdown wiki. It takes over the behaviour of [Markdown Wiki][upstream] 0.1.2 (`markdown_wiki`,
 AGPL-3.0-or-later, by João Sacramento), which is recorded in [docs/parity.md](docs/parity.md),
-fixes its bugs, and adds one feature: Obsidian's properties (the YAML frontmatter) shown and
-edited as a panel. Nothing else is new: no wikilinks, graph, canvas or plugins.
+fixes its bugs, and adds what such a wiki misses: an editor with full Markdown syntax
+highlighting and a choice of layouts, Obsidian's properties (the YAML frontmatter) shown and
+edited as a panel, and the features ranked in [Beyond parity](#beyond-parity). Nothing of
+Obsidian's beyond the properties: no wikilinks, graph, canvas or plugins.
 
 Moondot is written anew; no code of Markdown Wiki is copied. Its behaviour was studied in a
 running Nextcloud and from its source.
@@ -16,6 +18,9 @@ running Nextcloud and from its source.
 - **Parity:** every behaviour of `docs/parity.md` marked *keep* works the same or better.
 - **The bug:** long file and folder names never push the navigation tree sideways: they are cut
   with an ellipsis and shown whole in a tooltip (parity: B-1).
+- **The editor:** CodeMirror 6 with full Markdown highlighting, and the layouts editor only,
+  preview only, side by side, editor above preview and preview above editor, remembered per
+  user; it never changes the layout by itself.
 - **Properties:** the frontmatter of a page is a panel of typed fields, not raw YAML; writing it
   back keeps every byte of what was not changed, and what changed is written as Obsidian writes
   it. Tags and aliases are found by the search.
@@ -162,7 +167,7 @@ when a page needs them, in chunks of their own.
 | `api.js`                    | The calls above; one place for URLs and error messages.           |
 | `components/Navigation/*`   | Search box, root block, view switch, tree (`TreeItem.vue`).       |
 | `components/Page/*`         | Toolbar and breadcrumbs, view, table of contents, prev/next.      |
-| `components/Editor/*`       | Text area, formatting bar, split preview.                         |
+| `components/Editor/*`       | CodeMirror, formatting bar, layouts, preview.                     |
 | `components/Properties/*`   | The properties panel and one field component per type.            |
 | `components/Dialogs/*`      | Create, rename, move, delete, unsaved changes, properties.        |
 | `components/FolderView.vue` | A folder's entries in the main area.                              |
@@ -205,9 +210,34 @@ are the same `NcActions` list.
 
 #### The editor
 
-A text area as in Markdown Wiki (no WYSIWYG): modes Markdown, Split (the default) and Preview,
-the same formatting bar and shortcuts (Ctrl+S, Ctrl+B, Ctrl+I, Ctrl+K), the unsaved changes
-dialog on every way out, including the router's navigation and closing the tab.
+**CodeMirror 6** (`@codemirror/view`, `state`, `commands`, `language`, `search`,
+`autocomplete`) replaces Markdown Wiki's plain text area; there is no WYSIWYG mode. The Markdown
+language (`@codemirror/lang-markdown` with `markdownLanguage`, GFM) highlights headings,
+emphasis and strong, strikethrough, links and images, autolinks, lists and task lists, tables,
+blockquotes, inline code, horizontal rules and HTML blocks (with the HTML language). Fenced code
+blocks are highlighted in their own language (`@codemirror/language-data`, loaded per language
+when a page uses it); the frontmatter as YAML (`@codemirror/lang-yaml`'s `yamlFrontmatter`) when
+the editor shows it (see Properties); footnotes (`[^1]` and their definitions) by a small Lezer
+extension of our own, as GFM's parser has none. The highlight style uses Nextcloud's CSS
+variables, so it follows the light and dark theme, also when it switches while editing.
+
+The editor brings what CodeMirror has: undo and redo, the search in the page (Ctrl+F), line
+wrapping, lists continued on Enter, Tab and Shift+Tab indenting list items, bracket closing.
+The formatting bar of Markdown Wiki stays (parity: E-2, E-3), as pure functions in
+`markdown/format.js` from (text, selection) to (changes, selection), applied as one CodeMirror
+transaction, so each is one undo step; its shortcuts too (Ctrl+S, Ctrl+B, Ctrl+I, Ctrl+K).
+
+**Layouts:** *Editor*, *Preview*, *Side by side*, *Editor above preview*, *Preview above
+editor*, chosen in the editor's toolbar and remembered per user (the API's settings, so on every
+device). Without a choice, a screen of 768 pixels and more starts with *Editor above preview*;
+a narrower one shows one at a time with an Editor / Preview switch. The layout is decided when
+the editor opens and changes only when the user changes it: resizing the window, typing or the
+content's length never switch it (Markdown Wiki's side by side came and went with the width).
+The preview renders as the view does (code highlighted with highlight.js, Mermaid), at most
+every 300 ms while typing, keeps its scroll position, and its links work.
+
+Leaving with unsaved changes asks first (the dialog of Markdown Wiki), also on the router's
+navigation and when the tab is closed.
 
 ### Properties (Obsidian's frontmatter)
 
@@ -235,7 +265,9 @@ text, so nothing is lost.
 (tags as chips that start a `#tag` search, dates in the user's locale, check boxes read-only).
 In the editor each property is a field for its type (text, a list of chips, number, check box,
 date, date and time), with a menu to remove it, and *Add property* (a name and a type). The
-editor's text area holds the body alone; the frontmatter is written back on save.
+editor holds the body alone; the frontmatter is written back on save. *Edit as YAML* in the
+panel's menu shows the frontmatter in the editor instead (highlighted as YAML), for what the
+fields cannot express; the panel then waits until the editor is closed.
 
 **Writing:** `frontmatter/write.js` changes only what changed. The YAML is cut into one block per
 top-level key (its line and the indented lines and comments that follow). On save:
@@ -292,13 +324,43 @@ Each slice of the work adds its cases, with screenshots before (Markdown Wiki) a
   `dawid/ci-actions`' `nextcloud-app-release` (signed and on the app store once the store's key
   and token are set).
 
+## Beyond parity
+
+Features Markdown Wiki lacks that fit a Markdown wiki in Nextcloud, ranked by use against
+effort (S: a day or less, M: a few days, L: a week or more). **v1** are in the first release;
+*later* waits for the owner's word. Nothing here is Obsidian-specific.
+
+| Rank | Feature                                                                                                                 | Effort | Release |
+| ---- | ----------------------------------------------------------------------------------------------------------------------- | ------ | ------- |
+| 1    | Warning when the page changed elsewhere since it was opened (etag on save; Overwrite or Reload)                         | S      | v1      |
+| 2    | Markdown syntax highlighting in the editor (CodeMirror 6, above), highlighted code in the preview                       | M      | v1      |
+| 3    | Editor layouts, remembered per user (above)                                                                             | S      | v1      |
+| 4    | Light and dark theme following Nextcloud's, in the editor, the code and the diagrams                                    | S      | v1      |
+| 5    | Deep links to pages and headings, the browser's back button                                                             | S      | v1      |
+| 6    | Search with the match highlighted, tags and aliases searchable, `#tag`                                                  | S      | v1      |
+| 7    | Images and files by paste or drop into the editor: uploaded into an `attachments` folder beside the page, link inserted | M      | v1      |
+| 8    | Link autocomplete: after `](` the wiki's pages (and their headings after `#`), written as relative links                | M      | v1      |
+| 9    | Table of contents also while editing, and from 1024 pixels on (Markdown Wiki: from 1281)                                | S      | v1      |
+| 10   | Keyboard shortcuts: `/` focuses the search, `e` edits, Escape leaves the editor; CodeMirror's own (above)               | S      | v1      |
+| 11   | Print: a print style sheet (navigation and toolbars hidden), so the browser prints or saves the page as PDF             | S      | v1      |
+| 12   | Translations (German, Polish), every text through `t()`                                                                 | S      | v1      |
+| 13   | Recent pages (the last ten opened, per user) and favourite pages (Nextcloud's favourites, shared with Files)            | M      | later   |
+| 14   | Page history from Nextcloud's file versions: list, show, compare with the current text, restore                         | M      | later   |
+| 15   | Backlinks: the pages that link to this one (a scan like the search's, cached per etag)                                  | M      | later   |
+| 16   | Rename-safe links: moving or renaming a page offers to update the relative links to it in the other pages               | L      | later   |
+| 17   | Task lists that can be ticked in the view (written back with the etag check)                                            | S      | later   |
+| 18   | Scrolling the preview with the editor in the two-pane layouts                                                           | M      | later   |
+| 19   | Sharing: *Share* opens the page in Files' sharing; a public, read-only wiki of a shared folder                          | S / L  | later   |
+| 20   | Export of a page or folder as HTML or PDF on the server                                                                 | L      | later   |
+
 ## Differences from Markdown Wiki
 
-Kept on purpose: the text area editor and its bar, the views Markdown and All files, the toc of
+Kept on purpose: the formatting bar and its texts, the views Markdown and All files, the toc of
 h1 to h3, the search over names and contents, the dialogs and their texts.
 
 Changed, as fixes: the tree's long names (B-1), CSRF on every write (S-1), the sandbox and its
 clean errors (S-2), sanitising (S-3), the search's cost (S-4), the DAV URLs (B-6), conflicts on
 save (B-10), the delete dialog naming the trash bin (B-11), one sort order (B-17), a phone
-layout (M-1), deep links and the back button (R-1). New: the properties panel, and tags and
-aliases in the search.
+layout (M-1), deep links and the back button (R-1), a layout that does not change with the
+window's width (E-9). Changed, as improvements: CodeMirror for the text area (E-1). New: the
+properties panel, tags and aliases in the search, and the v1 features of Beyond parity.
