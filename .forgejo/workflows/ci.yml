@@ -1,8 +1,10 @@
 ---
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
-# The Markdown must pass markdownlint. The app's own checks (PHP, the frontend, a real
-# Nextcloud) come with the app's code.
+# The app's PHP must parse, follow Nextcloud's coding standard and pass Psalm, its info.xml
+# must pass the app store's schema, the PHPUnit tests (no Nextcloud, no network) must pass
+# against each supported Nextcloud's public API, and on a real Nextcloud with PostgreSQL the
+# app must install and pass tests/server/check.py; the Markdown must pass markdownlint.
 # A failure blocks the merge (branch protection: all checks required).
 name: CI
 # A failed job mails whoever started the run. Renovate's bot has no mailbox: when its
@@ -20,16 +22,125 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  php:
+    runs-on: docker
+    # PHP 8.6, with the mbstring extension its image lacks (built in the first step) and
+    # php-cs-fixer allowed to run on it (.php-cs-fixer.dist.php).
+    container: docker.io/library/php:8.6-cli-alpine
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # The Nextcloud versions info.xml supports (min-version to max-version).
+        ocp: [dev-stable32, dev-stable33, dev-stable34, dev-stable35, dev-master]
+    steps:
+      # bash and git (the steps), zip, Composer from its installer, checked against the
+      # signature Composer publishes; mbstring, which PHPUnit needs and PHP's image lacks;
+      # Python, which the test report runs with.
+      - &tools
+        name: Install git, the PHP extensions and Composer
+        shell: sh
+        run: |
+          apk add -q bash git unzip libzip oniguruma python3
+          apk add -q --virtual .build $PHPIZE_DEPS libzip-dev oniguruma-dev
+          docker-php-ext-install -j"$(nproc)" zip mbstring > /dev/null
+          apk del -q .build
+          wget -q -O /tmp/composer-setup.php https://getcomposer.org/installer
+          [ "$(wget -q -O - https://composer.github.io/installer.sig)" = \
+            "$(php -r 'echo hash_file("sha384", "/tmp/composer-setup.php");')" ]
+          php /tmp/composer-setup.php --quiet --2 --install-dir=/usr/local/bin --filename=composer
+
+      - name: Check out
+        run: &checkout |
+          git init -q . && git remote add origin "${{ github.server_url }}/${{ github.repository }}.git"
+          git fetch -q --depth 1 origin "${{ github.sha }}"
+          git checkout -q FETCH_HEAD
+
+      - name: Lint the PHP files
+        run: find app -name '*.php' -print0 | xargs -0 -n1 php -l
+
+      - name: Check info.xml against the app store's schema
+        run: |
+          apk add -q libxml2-utils
+          wget -q -O /tmp/info.xsd https://apps.nextcloud.com/schema/apps/info.xsd
+          xmllint --noout --schema /tmp/info.xsd app/moondot/appinfo/info.xml
+
+      - name: Run the tests against Nextcloud's API (${{ matrix.ocp }})
+        id: tests
+        run: |
+          composer install -q --no-interaction --no-progress
+          # Newer Nextcloud needs a newer PHP than the lowest one composer.json resolves for.
+          composer config --unset platform.php
+          composer require -q --dev --no-interaction -W "nextcloud/ocp:${{ matrix.ocp }}"
+          vendor/bin/phpunit --log-junit /tmp/phpunit.xml
+
+      # The results as one comment per Nextcloud version on the pull request
+      # (dawid/ci-actions), also when tests failed; not when an earlier step failed.
+      - name: Test report
+        if: always() && steps.tests.outcome != 'skipped'
+        uses: https://git.ciepiela.org/dawid/ci-actions/test-report@main
+        with:
+          junit: /tmp/phpunit.xml
+          name: CI / php (${{ matrix.ocp }})
+
+  standards:
+    runs-on: docker
+    # As the job php above, with the same tools.
+    container: docker.io/library/php:8.6-cli-alpine
+    timeout-minutes: 10
+    steps:
+      - *tools
+
+      - name: Check out
+        run: *checkout
+
+      - name: Install the development tools
+        run: composer install -q --no-interaction --no-progress
+
+      # On Renovate's branches the regenerate bot commits the files these checks compare
+      # (.forgejo/regenerate.yml); regenerate-wait lets the check wait for it there.
+      - name: Check the coding standard
+        uses: https://git.ciepiela.org/dawid/ci-actions/regenerate-wait@main
+        with:
+          run: composer cs:check
+          paths: app/moondot tests/php
+
+      - name: Check the PHP with Psalm
+        uses: https://git.ciepiela.org/dawid/ci-actions/regenerate-wait@main
+        with:
+          run: composer psalm
+          paths: psalm-baseline.xml
+
+  server:
+    # A whole Ubuntu with Docker, for Nextcloud and PostgreSQL: the app installed, enabled,
+    # disabled and enabled again, and its API through HTTP (tests/server/check.py).
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # The oldest Nextcloud info.xml supports and the newest released one.
+        nextcloud: ["32", "35"]
+    steps:
+      - name: Check out
+        run: *checkout
+
+      - name: Check the app on Nextcloud ${{ matrix.nextcloud }}
+        uses: https://git.ciepiela.org/dawid/ci-actions/nextcloud-app-server@main
+        with:
+          app-id: moondot
+          nextcloud: ${{ matrix.nextcloud }}
+          check: python3 tests/server/check.py
+          # Docs or translations alone need no server.
+          paths: app/** tests/server/** .forgejo/workflows/ci.yml
+
   markdown:
     runs-on: docker
     container: docker.io/library/node:26-bookworm
     timeout-minutes: 10
     steps:
       - name: Check out
-        run: &checkout |
-          git init -q . && git remote add origin "${{ github.server_url }}/${{ github.repository }}.git"
-          git fetch -q --depth 1 origin "${{ github.sha }}"
-          git checkout -q FETCH_HEAD
+        run: *checkout
 
       - name: Check the Markdown with markdownlint
         run: npx --yes markdownlint-cli2 "*.md" "docs/**/*.md"
