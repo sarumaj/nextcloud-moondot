@@ -17,6 +17,16 @@
   Flavored Markdown, highlighted code, Mermaid diagrams and images from the wiki; contents from
   1024 px wide; breadcrumbs; previous and next page; a folder's entries; another file's relative
   path; every page and folder at its own URL, with the back button.
+- **editor:** pages are edited in CodeMirror with full Markdown highlighting (headings, emphasis,
+  links, lists and task lists, tables, quotes, footnotes, HTML; fenced code in its own language;
+  the frontmatter as YAML) in Nextcloud's light or dark colours; five layouts (editor, preview,
+  side by side, editor above or below the preview), remembered per user and never switched by the
+  window's width; one pane at a time with a switch on a phone; Markdown Wiki's formatting bar and
+  shortcuts; the contents while editing; saving only over the version that was opened, with
+  Overwrite or Reload when the page changed elsewhere; the unsaved changes dialog before leaving
+  in any way; link autocomplete for pages and headings; pasted or dropped files uploaded into an
+  `attachments` folder beside the page and linked.
+- **view:** footnotes (`[^1]`) are rendered, with links to them and back.
 
 ### Fixed
 

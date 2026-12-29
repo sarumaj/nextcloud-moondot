@@ -56,3 +56,22 @@ export function davUrl(root, path) {
 	const segments = [...root.split('/'), ...path.split('/')].filter(Boolean).map(encodeURIComponent)
 	return `${generateRemoteUrl(`dav/files/${encodeURIComponent(uid)}`)}/${segments.join('/')}`
 }
+
+/**
+ * Uploads a file through WebDAV, never over an existing one (`If-None-Match: *`): a name
+ * that is taken is refused with status 412.
+ *
+ * @param {string} root the wiki root's path in Files
+ * @param {string} path the new file's wiki path
+ * @param {Blob} file
+ */
+export async function upload(root, path, file) {
+	try {
+		await axios.put(davUrl(root, path), file, {
+			headers: { 'If-None-Match': '*', 'Content-Type': file.type || 'application/octet-stream' },
+		})
+	} catch (error) {
+		const status = error.response?.status ?? 0
+		throw new ApiError(error.message, status, status === 412 ? 'exists' : 'upload', {})
+	}
+}

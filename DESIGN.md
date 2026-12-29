@@ -199,7 +199,8 @@ are the same `NcActions` list.
 #### Rendering
 
 - marked with GFM (tables, task lists, strikethrough, autolinks), `breaks` off, as Markdown
-  Wiki.
+  Wiki, and footnotes (`marked-footnote`; their `footnote-…` ids are the only ids kept besides
+  the headings').
 - Heading ids: one slug function and one counter for the renderer and the table of contents
   (Markdown Wiki's could disagree, parity: B-15). The contents list h1 to h3.
 - Images: relative paths resolve from the page's folder, `/…` from the wiki root, and become
@@ -241,7 +242,19 @@ The preview renders as the view does (code highlighted with highlight.js, Mermai
 every 300 ms while typing, keeps its scroll position, and its links work.
 
 Leaving with unsaved changes asks first (the dialog of Markdown Wiki), also on the router's
-navigation and when the tab is closed.
+navigation and when the tab is closed. The editor is the page's URL with `?edit`; Escape leaves
+it (after the autocomplete and the search had their turn), Tab outside a list item moves the
+focus on, as in a form. A *Contents* menu lists the h1 to h3 of the text being edited and moves
+the cursor to one.
+
+**Links and attachments:** after `](` the autocomplete offers every other page as a relative
+link (spaces and brackets percent-encoded, which the renderer decodes), after `](page.md#` or
+`](#` that page's heading ids. A file pasted or dropped into the editor gets a placeholder
+link at once; it is uploaded with WebDAV into the folder `attachments` beside the page (made
+when missing; a taken name gets a number: `name 1.png`, `name 2.png`, ...; a pasted picture is
+named "Pasted image" with the date and time, as in Obsidian), then the placeholder becomes
+`![name](attachments/name)` for a picture or `[name](attachments/name)` for another file. While
+an upload or a save is on its way, the page counts as unsaved, and saving waits for uploads.
 
 ### Properties (Obsidian's frontmatter)
 

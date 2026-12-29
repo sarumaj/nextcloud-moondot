@@ -3,13 +3,14 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import NcAppContent from '@nextcloud/vue/components/NcAppContent'
 import NcAppNavigation from '@nextcloud/vue/components/NcAppNavigation'
 import NcContent from '@nextcloud/vue/components/NcContent'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
+import UnsavedDialog from './components/Dialogs/UnsavedDialog.vue'
 import FirstRun from './components/FirstRun.vue'
 import FolderView from './components/FolderView.vue'
 import RootBlock from './components/Navigation/RootBlock.vue'
@@ -22,9 +23,13 @@ import { isPage } from './paths.js'
 import { target } from './router.js'
 import { loadFolder, loadSettings, reveal, store } from './store.js'
 
+// CodeMirror and the languages are loaded when a page is first edited.
+const PageEditor = defineAsyncComponent(() => import('./components/Editor/PageEditor.vue'))
+
 const route = useRoute()
 const current = computed(() => target(route))
 const kind = computed(() => current.value.type === 'folder' ? 'folder' : isPage(current.value.path) ? 'page' : 'resource')
+const editing = computed(() => 'edit' in route.query)
 const selected = computed(() => kind.value === 'folder' ? '' : current.value.path)
 /** The last page shown, for paths relative to it. */
 const lastPage = ref('')
@@ -71,10 +76,12 @@ onMounted(async () => {
 			<NcLoadingIcon v-if="!store.ready && !loadError" :size="44" class="moondot-loading" />
 			<NcEmptyContent v-else-if="loadError" :name="loadError" />
 			<FirstRun v-else-if="!store.settings.root" />
+			<PageEditor v-else-if="kind === 'page' && editing" :key="`edit:${current.path}`" :path="current.path" />
 			<PageView v-else-if="kind === 'page'" :key="current.path" :path="current.path" />
 			<ResourceView v-else-if="kind === 'resource'" :path="current.path" :fromPage="lastPage" />
 			<FolderView v-else :path="current.path" />
 		</NcAppContent>
+		<UnsavedDialog />
 	</NcContent>
 </template>
 

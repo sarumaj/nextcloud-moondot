@@ -93,6 +93,19 @@ export function relative(fromPage, target) {
 	return [...from.slice(common).map(() => '..'), ...to.slice(common)].join('/')
 }
 
+/**
+ * A path as a Markdown link's destination: the characters that would end or change the
+ * link (spaces, brackets, `#`, `?`, `%`, `&` of an HTML entity, `:` of a URL scheme)
+ * percent-encoded, the rest as it is; the renderer decodes it again.
+ *
+ * @param {string} path
+ */
+export function linkDestination(path) {
+	// encodeURIComponent() leaves brackets as they are.
+	const brackets = { '(': '%28', ')': '%29' }
+	return path.replace(/[\s()<>[\]#?%&:\\]/g, (c) => brackets[c] ?? encodeURIComponent(c))
+}
+
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
 
 /**

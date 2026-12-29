@@ -1,0 +1,554 @@
+<!--
+  - SPDX-FileCopyrightText: 2026 Dawid Ciepiela
+  - SPDX-License-Identifier: AGPL-3.0-or-later
+-->
+<script setup>
+import { mdiEyeOutline, mdiPencilOutline, mdiTableOfContents, mdiViewAgendaOutline, mdiViewSplitHorizontal, mdiViewSplitVertical } from '@mdi/js'
+import { showError } from '@nextcloud/dialogs'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
+import NcActionButton from '@nextcloud/vue/components/NcActionButton'
+import NcActions from '@nextcloud/vue/components/NcActions'
+import NcButton from '@nextcloud/vue/components/NcButton'
+import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
+import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
+import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
+import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
+import ConflictDialog from '../Dialogs/ConflictDialog.vue'
+import MarkdownContent from '../Page/MarkdownContent.vue'
+import WikiBreadcrumbs from '../Page/WikiBreadcrumbs.vue'
+import CodeEditor from './CodeEditor.vue'
+import FormatBar from './FormatBar.vue'
+import { api, davUrl, upload } from '../../api.js'
+import { attachmentMarkdown, uploadAttachment } from '../../editor/attachments.js'
+import { initialLayout, LAYOUTS, panes } from '../../editor/layout.js'
+import { t } from '../../l10n.js'
+import * as format from '../../markdown/format.js'
+import { outline } from '../../markdown/outline.js'
+import { renderMarkdown } from '../../markdown/render.js'
+import { isPage, resolve } from '../../paths.js'
+import { pageHref, routeTo } from '../../router.js'
+import { changed, loadPages, store } from '../../store.js'
+import { unsaved } from '../../unsaved.js'
+
+/**
+ * The editor of a page (`?edit`): the formatting bar, CodeMirror and the preview in the
+ * user's layout, saving with the version check and its conflict dialog, link autocomplete,
+ * and pasted or dropped files uploaded as attachments.
+ */
+const props = defineProps({
+	path: { type: String, required: true },
+})
+
+const router = useRouter()
+const editor = ref(null)
+const previewPane = ref(null)
+const loading = ref(true)
+const error = ref('')
+/** The text as saved (or loaded); `text` is the editor's. */
+const original = ref('')
+const text = ref('')
+const etag = ref('')
+const readOnly = ref(false)
+/** '', 'saving', 'saved', 'failed' */
+const status = ref('')
+/** @type {import('vue').Ref<{message: string, etag: string}|null>} */
+const conflict = ref(null)
+
+/** Uploads not yet linked: their placeholders are in the text. */
+const pendingUploads = ref(0)
+const dirty = computed(() => text.value !== original.value)
+// A save on its way or an upload not yet linked counts as unsaved too: leaving then (or an
+// undo back to the saved text meanwhile) would lose what the user did.
+watch([dirty, status, pendingUploads], () => {
+	unsaved.dirty = dirty.value || status.value === 'saving' || pendingUploads.value > 0
+})
+onBeforeUnmount(() => {
+	unsaved.dirty = false
+})
+
+const statusText = computed(() => {
+	if (status.value === 'saving') {
+		return t('Saving…')
+	}
+	if (pendingUploads.value > 0) {
+		return t('Uploading…')
+	}
+	if (status.value === 'failed') {
+		return t('Save failed')
+	}
+	if (dirty.value) {
+		return t('Unsaved changes')
+	}
+	return status.value === 'saved' ? t('Saved') : ''
+})
+
+// The layout is decided here, once: never by the window's width afterwards.
+const start = initialLayout(store.settings.layout, window.innerWidth)
+const layout = ref(start.layout)
+const single = start.single
+const pane = ref(start.pane)
+const shown = computed(() => panes(layout.value, single, pane.value))
+
+const layoutNames = {
+	editor: [t('Editor only'), mdiPencilOutline],
+	preview: [t('Preview only'), mdiEyeOutline],
+	side: [t('Side by side'), mdiViewSplitVertical],
+	above: [t('Editor above preview'), mdiViewSplitHorizontal],
+	below: [t('Preview above editor'), mdiViewAgendaOutline],
+}
+
+/** @param {string} value */
+async function chooseLayout(value) {
+	layout.value = value
+	store.settings.layout = value
+	try {
+		await api.setSettings({ layout: value })
+	} catch (e) {
+		showError(e.message)
+	}
+}
+
+// The preview: rendered at most every 300 ms while typing, and only while it is shown.
+const preview = ref({ html: '', headings: [] })
+let previewTimer = null
+let previewDue = 0
+function renderPreview() {
+	previewTimer = null
+	previewDue = Date.now() + 300
+	preview.value = renderMarkdown(text.value, {
+		path: props.path,
+		fileUrl: (p) => davUrl(store.settings.root, p),
+		pageUrl: pageHref,
+		footnotes: t('Footnotes'),
+	})
+}
+watch([text, () => shown.value.preview], ([, visible]) => {
+	if (!visible || previewTimer) {
+		return
+	}
+	previewTimer = setTimeout(renderPreview, Math.max(0, previewDue - Date.now()))
+})
+onBeforeUnmount(() => clearTimeout(previewTimer))
+
+/** @param {string} id */
+function previewHeading(id) {
+	previewPane.value?.querySelector(`[id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'start' })
+}
+
+// The contents while editing: the source's headings and their lines while the editor is
+// shown, else the preview's headings and their ids.
+const contents = computed(() => (shown.value.editor ? outline(text.value) : preview.value.headings)
+	.filter((heading) => heading.level <= 3))
+/** @param {{line?: number, id?: string}} heading */
+function goToHeading(heading) {
+	if (shown.value.editor) {
+		editor.value?.goToLine(heading.line)
+	} else {
+		previewHeading(heading.id)
+	}
+}
+
+async function load() {
+	loading.value = true
+	error.value = ''
+	try {
+		const page = await api.page(props.path)
+		original.value = page.content
+		text.value = page.content
+		etag.value = page.etag
+		readOnly.value = !page.permissions?.update
+		renderPreview()
+	} catch (e) {
+		error.value = e.message
+	} finally {
+		loading.value = false
+	}
+	await nextTick()
+	editor.value?.focus()
+}
+load()
+
+async function save() {
+	if (!dirty.value || status.value === 'saving' || pendingUploads.value > 0 || readOnly.value) {
+		return
+	}
+	const content = text.value
+	status.value = 'saving'
+	try {
+		const result = await api.savePage(props.path, content, etag.value)
+		etag.value = result.etag
+		original.value = content
+		status.value = 'saved'
+	} catch (e) {
+		if (e.status === 409 && e.data?.etag) {
+			status.value = ''
+			conflict.value = { message: e.message, etag: e.data.etag }
+		} else {
+			status.value = 'failed'
+			showError(e.message)
+		}
+	}
+}
+
+async function overwrite() {
+	if (!conflict.value) {
+		return
+	}
+	etag.value = conflict.value.etag
+	conflict.value = null
+	await save()
+}
+
+async function reload() {
+	conflict.value = null
+	const before = text.value
+	try {
+		const page = await api.page(props.path)
+		if (text.value !== before) {
+			// Typed while the page was fetched: that text is not replaced unasked.
+			showError(t('The page was not reloaded: it was changed while loading. Save again to choose.'))
+			return
+		}
+		etag.value = page.etag
+		original.value = page.content
+		editor.value.replaceAll(page.content)
+		status.value = ''
+	} catch (e) {
+		showError(e.message)
+	}
+}
+
+function close() {
+	router.push(routeTo(props.path))
+}
+
+/**
+ * @param {string} name a function of markdown/format.js
+ * @param {...unknown} args its arguments after the text and the range
+ */
+function applyFormat(name, ...args) {
+	if (readOnly.value || !editor.value) {
+		return
+	}
+	const { text: current, range } = editor.value.selection()
+	editor.value.apply(format[name](current, range, ...args))
+}
+
+/**
+ * A key binding that runs an action and takes the key.
+ *
+ * @param {string} key
+ * @param {() => void} action
+ */
+function bind(key, action) {
+	return {
+		key,
+		preventDefault: true,
+		run: () => {
+			action()
+			return true
+		},
+	}
+}
+const keys = [
+	bind('Mod-s', save),
+	bind('Mod-b', () => applyFormat('toggleInline', '**')),
+	bind('Mod-i', () => applyFormat('toggleInline', '*')),
+	bind('Mod-k', () => applyFormat('link')),
+]
+
+// Link autocomplete: the wiki's pages, and a page's headings (cached while editing).
+const headingCache = new Map()
+const links = {
+	path: () => props.path,
+	pages: () => loadPages(),
+	async headings(destination) {
+		if (destination === '') {
+			return renderMarkdown(text.value, { path: props.path, fileUrl: () => '', pageUrl: () => '' }).headings
+		}
+		let target
+		try {
+			target = resolve(props.path, decodeURIComponent(destination))
+		} catch {
+			return []
+		}
+		if (target === null || !isPage(target)) {
+			return []
+		}
+		if (!headingCache.has(target)) {
+			headingCache.set(target, api.page(target)
+				.then((page) => renderMarkdown(page.content, { path: target, fileUrl: () => '', pageUrl: () => '' }).headings)
+				.catch(() => []))
+		}
+		return headingCache.get(target)
+	},
+}
+
+// Pasted and dropped files: a placeholder at once, the link when the upload is done.
+let uploads = 0
+const io = {
+	createFolder: (folder) => api.createFolder(folder),
+	upload: (path, file) => upload(store.settings.root, path, file),
+}
+/**
+ * @param {File[]} files
+ * @param {number} pos
+ */
+function onFiles(files, pos) {
+	const placeholders = files.map((file) => `[${t('Uploading {name} …', { name: file.name || 'image' })}](#moondot-upload-${++uploads})`)
+	editor.value.insert(pos, placeholders.join('\n'))
+	pendingUploads.value += files.length
+	files.forEach(async (file, i) => {
+		try {
+			const name = await uploadAttachment(io, props.path, file)
+			editor.value?.replaceText(placeholders[i], attachmentMarkdown(name, file.type ?? ''))
+		} catch (e) {
+			editor.value?.replaceText(placeholders[i], '')
+			showError(t('"{name}" could not be uploaded: {error}', { name: file.name, error: e.message }))
+		} finally {
+			pendingUploads.value--
+		}
+		changed()
+	})
+}
+</script>
+
+<template>
+	<div class="page-editor">
+		<header class="page-editor__toolbar">
+			<WikiBreadcrumbs :path="path" />
+			<div class="page-editor__actions">
+				<span class="page-editor__status" role="status" :class="{ 'page-editor__status--failed': status === 'failed' }">
+					{{ statusText }}
+				</span>
+				<div
+					v-if="single"
+					class="page-editor__switch"
+					role="group"
+					:aria-label="t('Show')">
+					<NcButton
+						size="small"
+						:variant="pane === 'editor' ? 'primary' : 'tertiary'"
+						:aria-pressed="pane === 'editor'"
+						@click="pane = 'editor'">
+						{{ t('Editor') }}
+					</NcButton>
+					<NcButton
+						size="small"
+						:variant="pane === 'preview' ? 'primary' : 'tertiary'"
+						:aria-pressed="pane === 'preview'"
+						@click="pane = 'preview'">
+						{{ t('Preview') }}
+					</NcButton>
+				</div>
+				<NcActions
+					v-else
+					forceMenu
+					:aria-label="t('Layout')"
+					:title="t('Layout')"
+					class="page-editor__layout">
+					<template #icon>
+						<NcIconSvgWrapper :path="layoutNames[layout][1]" />
+					</template>
+					<NcActionButton
+						v-for="value in LAYOUTS"
+						:key="value"
+						type="radio"
+						closeAfterClick
+						:modelValue="layout"
+						:value="value"
+						@update:modelValue="chooseLayout">
+						<template #icon>
+							<NcIconSvgWrapper :path="layoutNames[value][1]" />
+						</template>
+						{{ layoutNames[value][0] }}
+					</NcActionButton>
+				</NcActions>
+				<NcActions
+					v-if="contents.length"
+					forceMenu
+					:aria-label="t('Contents')"
+					:title="t('Contents')"
+					class="page-editor__contents">
+					<template #icon>
+						<NcIconSvgWrapper :path="mdiTableOfContents" />
+					</template>
+					<NcActionButton
+						v-for="(heading, index) in contents"
+						:key="`${index}:${heading.line ?? heading.id}`"
+						closeAfterClick
+						:class="`page-editor__contents-level-${heading.level}`"
+						@click="goToHeading(heading)">
+						{{ heading.text || t('(untitled)') }}
+					</NcActionButton>
+				</NcActions>
+				<NcButton variant="tertiary" @click="close">
+					{{ t('Cancel') }}
+				</NcButton>
+				<NcButton
+					v-if="!readOnly"
+					variant="primary"
+					:disabled="!dirty || status === 'saving' || pendingUploads > 0"
+					@click="save">
+					{{ t('Save') }}
+				</NcButton>
+			</div>
+		</header>
+		<NcLoadingIcon v-if="loading" :size="44" class="page-editor__loading" />
+		<NcEmptyContent v-else-if="error" :name="error" />
+		<template v-else>
+			<NcNoteCard v-if="readOnly" type="info" class="page-editor__note">
+				{{ t('You may only read this page.') }}
+			</NcNoteCard>
+			<FormatBar v-if="shown.editor && !readOnly" @format="applyFormat" />
+			<div
+				class="page-editor__panes"
+				:class="[`page-editor__panes--${shown.direction}`, { 'page-editor__panes--preview-first': shown.previewFirst, 'page-editor__panes--two': shown.editor && shown.preview }]">
+				<div v-show="shown.editor" class="page-editor__editor">
+					<CodeEditor
+						ref="editor"
+						:initial="original"
+						:readOnly="readOnly"
+						:label="t('Write the page in Markdown')"
+						:links="links"
+						:keys="keys"
+						:onEscape="() => (close(), true)"
+						:onFiles="onFiles"
+						@change="(value) => (text = value)" />
+				</div>
+				<div
+					v-if="shown.preview"
+					ref="previewPane"
+					class="page-editor__preview"
+					:aria-label="t('Preview')">
+					<MarkdownContent :html="preview.html" @heading="previewHeading" />
+				</div>
+			</div>
+		</template>
+		<ConflictDialog
+			v-if="conflict"
+			:message="conflict.message"
+			@overwrite="overwrite"
+			@reload="reload"
+			@close="conflict = null" />
+	</div>
+</template>
+
+<style scoped>
+.page-editor {
+	display: flex;
+	flex-direction: column;
+	height: 100%;
+	min-height: 0;
+}
+
+.page-editor__toolbar {
+	display: flex;
+	flex: 0 0 auto;
+	gap: 8px;
+	align-items: center;
+	min-height: var(--header-height, 50px);
+	padding: 4px 8px 4px calc(var(--default-clickable-area, 34px) + 12px);
+	border-bottom: 1px solid var(--color-border);
+	background: var(--color-main-background);
+}
+
+.page-editor__actions {
+	display: flex;
+	flex: 0 0 auto;
+	gap: 4px;
+	align-items: center;
+	margin-inline-start: auto;
+}
+
+.page-editor__status {
+	padding: 0 8px;
+	color: var(--color-text-maxcontrast);
+	white-space: nowrap;
+}
+
+.page-editor__status--failed {
+	color: var(--color-error-text, var(--color-error));
+}
+
+.page-editor__switch {
+	display: flex;
+	gap: 2px;
+}
+
+.page-editor__loading {
+	margin-top: 64px;
+}
+
+.page-editor__note {
+	margin: 8px 16px;
+}
+
+.page-editor__panes {
+	display: flex;
+	flex: 1 1 auto;
+	min-height: 0;
+}
+
+.page-editor__panes--column {
+	flex-direction: column;
+}
+
+.page-editor__panes--row {
+	flex-direction: row;
+}
+
+.page-editor__panes--preview-first {
+	flex-direction: column-reverse;
+}
+
+.page-editor__editor,
+.page-editor__preview {
+	flex: 1 1 0;
+	min-width: 0;
+	min-height: 0;
+	overflow: auto;
+}
+
+.page-editor__panes--two.page-editor__panes--row .page-editor__preview {
+	border-inline-start: 1px solid var(--color-border);
+}
+
+.page-editor__panes--two.page-editor__panes--column .page-editor__preview {
+	border-top: 1px solid var(--color-border);
+}
+
+.page-editor__panes--two.page-editor__panes--preview-first .page-editor__preview {
+	border-top: none;
+	border-bottom: 1px solid var(--color-border);
+}
+
+.page-editor__preview {
+	padding: 16px 24px 48px;
+}
+
+.page-editor__contents-level-2 :deep(.action-button__text) {
+	padding-inline-start: 12px;
+}
+
+.page-editor__contents-level-3 :deep(.action-button__text) {
+	padding-inline-start: 24px;
+}
+
+@media (max-width: 800px) {
+	.page-editor__toolbar {
+		flex-wrap: wrap;
+	}
+
+	.page-editor__actions {
+		flex: 1 1 100%;
+		flex-wrap: wrap;
+		justify-content: flex-end;
+	}
+
+	.page-editor__preview {
+		padding: 12px 16px 32px;
+	}
+}
+</style>
