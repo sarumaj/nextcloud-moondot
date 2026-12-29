@@ -4,7 +4,9 @@
 # The app's PHP must parse, follow Nextcloud's coding standard and pass Psalm, its info.xml
 # must pass the app store's schema, the PHPUnit tests (no Nextcloud, no network) must pass
 # against each supported Nextcloud's public API, and on a real Nextcloud with PostgreSQL the
-# app must install and pass tests/server/check.py; the Markdown must pass markdownlint.
+# app must install and pass tests/server/check.py; the frontend must pass ESLint and Vitest
+# and build; in a browser against a real Nextcloud the app must pass the end-to-end tests
+# (tests/e2e, Playwright); the Markdown must pass markdownlint.
 # A failure blocks the merge (branch protection: all checks required).
 name: CI
 # A failed job mails whoever started the run. Renovate's bot has no mailbox: when its
@@ -125,6 +127,10 @@ jobs:
       - name: Check out
         run: *checkout
 
+      # The page loads the built frontend: the app's folder must hold it, as a release's does.
+      - name: Build the frontend
+        run: docker run --rm -v "$PWD:/work" -w /work docker.io/library/node:26-bookworm sh -c "npm ci --no-audit --no-fund && npm run build"
+
       - name: Check the app on Nextcloud ${{ matrix.nextcloud }}
         uses: https://git.ciepiela.org/dawid/ci-actions/nextcloud-app-server@main
         with:
@@ -132,7 +138,46 @@ jobs:
           nextcloud: ${{ matrix.nextcloud }}
           check: python3 tests/server/check.py
           # Docs or translations alone need no server.
-          paths: app/** tests/server/** .forgejo/workflows/ci.yml
+          paths: app/** src/** package.json package-lock.json tests/server/** .forgejo/workflows/ci.yml
+
+  frontend:
+    runs-on: docker
+    container: docker.io/library/node:26-bookworm
+    timeout-minutes: 15
+    steps:
+      - name: Check out
+        run: *checkout
+
+      - name: Install the dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Check the code with ESLint
+        run: npm run lint
+
+      - name: Run the tests (Vitest)
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+  e2e:
+    # A whole Ubuntu with Docker: a real Nextcloud and Playwright's browsers, each in its
+    # official image (tests/e2e/run.sh).
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        nextcloud: ["32", "35"]
+    steps:
+      - name: Check out
+        run: *checkout
+
+      - name: Build the frontend
+        run: docker run --rm -v "$PWD:/work" -w /work docker.io/library/node:26-bookworm sh -c "npm ci --no-audit --no-fund && npm run build"
+
+      - name: Run the end-to-end tests on Nextcloud ${{ matrix.nextcloud }}
+        run: tests/e2e/run.sh "${{ matrix.nextcloud }}"
 
   markdown:
     runs-on: docker

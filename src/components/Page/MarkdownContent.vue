@@ -1,0 +1,74 @@
+<!--
+  - SPDX-FileCopyrightText: 2026 Dawid Ciepiela
+  - SPDX-License-Identifier: AGPL-3.0-or-later
+-->
+<script setup>
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
+import { freeSvgImages, highlightCode, loadSvgImages, renderDiagrams } from '../../markdown/enhance.js'
+import { routeTo } from '../../router.js'
+
+/**
+ * A rendered page (HTML from markdown/render.js, already sanitised): code highlighted,
+ * diagrams drawn, again when Nextcloud's theme switches; links to pages open in the app,
+ * '#heading' links scroll.
+ */
+const props = defineProps({
+	html: { type: String, required: true },
+	cssclasses: { type: Array, default: () => [] },
+})
+const emit = defineEmits(['heading'])
+const router = useRouter()
+const article = ref(null)
+let observer = null
+
+async function enhance() {
+	await nextTick()
+	if (article.value) {
+		await Promise.all([highlightCode(article.value), loadSvgImages(article.value)])
+		await renderDiagrams(article.value)
+	}
+}
+
+function click(event) {
+	const link = event.target.closest?.('a')
+	if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.button !== 0) {
+		return
+	}
+	const href = link.getAttribute('href') ?? ''
+	if (link.dataset.page) {
+		event.preventDefault()
+		const hash = link.dataset.heading ? `#${link.dataset.heading}` : ''
+		router.push(routeTo(link.dataset.page, 'item', hash))
+	} else if (href.startsWith('#')) {
+		event.preventDefault()
+		emit('heading', decodeURIComponent(href.slice(1)))
+	}
+}
+
+onMounted(() => {
+	enhance()
+	// Nextcloud switches the theme by the body's data-themes and its class.
+	observer = new MutationObserver(() => article.value && renderDiagrams(article.value))
+	observer.observe(document.body, { attributes: true, attributeFilter: ['data-themes', 'class'] })
+})
+onBeforeUnmount(() => {
+	observer?.disconnect()
+	if (article.value) {
+		freeSvgImages(article.value)
+	}
+})
+watch(() => props.html, enhance)
+</script>
+
+<template>
+	<!-- The HTML is sanitised by markdown/render.js. -->
+	<!-- eslint-disable vue/no-v-html -->
+	<article
+		ref="article"
+		class="moondot-markdown"
+		:data-cssclasses="cssclasses.join(' ') || undefined"
+		@click="click"
+		v-html="html" />
+	<!-- eslint-enable vue/no-v-html -->
+</template>

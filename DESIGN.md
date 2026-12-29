@@ -303,7 +303,7 @@ user's locale. The app ships in English first; translations come in `l10n/`.
 | ------ | --------------------------------------- | ------------------------------------------------------------------------------- |
 | PHP    | PHPUnit, `nextcloud/ocp` interfaces     | The sandbox (every rejected path), services, controllers' status codes, search. |
 | JS     | Vitest (jsdom)                          | Frontmatter round trips, rendering, slugs, the toc, formatting, components.     |
-| Static | Psalm, php-cs-fixer, ESLint, Stylelint  | Nextcloud's coding standards.                                                   |
+| Static | Psalm, php-cs-fixer, ESLint             | Nextcloud's coding standards.                                                   |
 | Server | dawid/ci-actions `nextcloud-app-server` | Install, enable, routes and `tests/server/check.py` on Nextcloud 32 and 35.     |
 | E2E    | Playwright                              | The browser against a real Nextcloud in Docker (below).                         |
 
@@ -320,7 +320,7 @@ Each slice of the work adds its cases, with screenshots before (Markdown Wiki) a
 
 - `npm ci && npm run build` writes `app/moondot/js/`; the folder is not committed.
 - CI (`.forgejo/workflows/ci.yml`): PHP lint, PHPUnit per Nextcloud version, the coding
-  standards and Psalm, ESLint/Stylelint, Vitest, the build, markdownlint, the server check and
+  standards and Psalm, ESLint, Vitest, the build, markdownlint, the server check and
   the end-to-end tests.
 - Releases as in the owner's other apps: the release bot (or the owner) tags `vX.Y.Z` from the
   Conventional Commits and `CHANGELOG.md`; `.forgejo/workflows/release.yml` builds the frontend,

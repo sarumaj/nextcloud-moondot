@@ -1,0 +1,85 @@
+<!--
+  - SPDX-FileCopyrightText: 2026 Dawid Ciepiela
+  - SPDX-License-Identifier: AGPL-3.0-or-later
+-->
+<script setup>
+import { computed, onMounted, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
+import NcAppContent from '@nextcloud/vue/components/NcAppContent'
+import NcAppNavigation from '@nextcloud/vue/components/NcAppNavigation'
+import NcContent from '@nextcloud/vue/components/NcContent'
+import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
+import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
+import FirstRun from './components/FirstRun.vue'
+import FolderView from './components/FolderView.vue'
+import RootBlock from './components/Navigation/RootBlock.vue'
+import ViewSwitch from './components/Navigation/ViewSwitch.vue'
+import WikiTree from './components/Navigation/WikiTree.vue'
+import PageView from './components/Page/PageView.vue'
+import ResourceView from './components/ResourceView.vue'
+import { t } from './l10n.js'
+import { isPage } from './paths.js'
+import { target } from './router.js'
+import { loadFolder, loadSettings, reveal, store } from './store.js'
+
+const route = useRoute()
+const current = computed(() => target(route))
+const kind = computed(() => current.value.type === 'folder' ? 'folder' : isPage(current.value.path) ? 'page' : 'resource')
+const selected = computed(() => kind.value === 'folder' ? '' : current.value.path)
+/** The last page shown, for paths relative to it. */
+const lastPage = ref('')
+const loadError = ref('')
+
+watch(current, (value) => {
+	if (kind.value === 'page') {
+		lastPage.value = value.path
+	}
+	if (store.settings.root && value.path) {
+		reveal(value.path, kind.value === 'folder')
+	}
+})
+
+watch(() => store.settings.root, async (root) => {
+	if (root) {
+		await loadFolder('', true)
+		if (current.value.path) {
+			await reveal(current.value.path, kind.value === 'folder')
+		}
+		await Promise.all([...store.expanded].map((path) => loadFolder(path)))
+	}
+})
+
+onMounted(async () => {
+	try {
+		await loadSettings()
+	} catch (error) {
+		loadError.value = error.message
+	}
+})
+</script>
+
+<template>
+	<NcContent appName="moondot">
+		<NcAppNavigation :aria-label="t('Wiki')">
+			<RootBlock />
+			<template v-if="store.settings.root">
+				<ViewSwitch />
+				<WikiTree :selected="selected" />
+			</template>
+		</NcAppNavigation>
+		<NcAppContent>
+			<NcLoadingIcon v-if="!store.ready && !loadError" :size="44" class="moondot-loading" />
+			<NcEmptyContent v-else-if="loadError" :name="loadError" />
+			<FirstRun v-else-if="!store.settings.root" />
+			<PageView v-else-if="kind === 'page'" :key="current.path" :path="current.path" />
+			<ResourceView v-else-if="kind === 'resource'" :path="current.path" :fromPage="lastPage" />
+			<FolderView v-else :path="current.path" />
+		</NcAppContent>
+	</NcContent>
+</template>
+
+<style scoped>
+.moondot-loading {
+	margin-top: 64px;
+}
+</style>

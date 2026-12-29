@@ -1,0 +1,139 @@
+// SPDX-FileCopyrightText: 2026 Dawid Ciepiela
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import { reactive } from 'vue'
+import { api } from './api.js'
+import { ancestors, compareEntries, comparePaths } from './paths.js'
+
+/**
+ * The wiki's state, shared by the components: the settings, the tree's folders (loaded when
+ * opened, which ones are open kept per root in localStorage), the view (Markdown or All
+ * files) and the pages for previous and next.
+ */
+export const store = reactive({
+	ready: false,
+	/** @type {{root: string, rootName: string, layout: string}} */
+	settings: { root: '', rootName: '', layout: '' },
+	error: '',
+	/** 'markdown' (folders and pages) or 'all' (every file) */
+	view: localStorage.getItem('moondot:view') === 'all' ? 'all' : 'markdown',
+	/** @type {Record<string, {entries: object[], loading: boolean, error: string}>} folder path → entries */
+	folders: {},
+	/** @type {Set<string>} open folders */
+	expanded: new Set(),
+	/** The folder new pages and uploads go to: the last one clicked, or the shown item's. */
+	currentFolder: '',
+	/** @type {string[]|null} every page, tree order (loaded when first needed) */
+	pages: null,
+})
+
+const expandedKey = () => `moondot:expanded:${store.settings.root}`
+
+function saveExpanded() {
+	localStorage.setItem(expandedKey(), JSON.stringify([...store.expanded]))
+}
+
+export async function loadSettings() {
+	store.settings = await api.settings()
+	restoreExpanded()
+	store.ready = true
+}
+
+function restoreExpanded() {
+	try {
+		const saved = JSON.parse(localStorage.getItem(expandedKey()) ?? '[]')
+		store.expanded = new Set(Array.isArray(saved) ? saved.filter((p) => typeof p === 'string') : [])
+	} catch {
+		store.expanded = new Set()
+	}
+}
+
+/** @param {string} root the new root's path in Files */
+export async function setRoot(root) {
+	store.settings = await api.setSettings({ root })
+	store.folders = {}
+	store.pages = null
+	restoreExpanded()
+	// The same root chosen again does not change the setting: load it here, not by a watcher.
+	await loadFolder('')
+	await Promise.all([...store.expanded].map((path) => loadFolder(path)))
+}
+
+/**
+ * Loads a folder's entries (again when `force`).
+ *
+ * @param {string} path
+ * @param {boolean} force
+ */
+export async function loadFolder(path, force = false) {
+	const current = store.folders[path]
+	if (current && !force && (current.loading || !current.error)) {
+		return
+	}
+	store.folders[path] = { entries: current?.entries ?? [], loading: true, error: '' }
+	try {
+		const { entries } = await api.tree(path, store.view === 'all')
+		store.folders[path] = { entries: entries.sort(compareEntries), loading: false, error: '' }
+	} catch (error) {
+		store.folders[path] = { entries: [], loading: false, error: error.message }
+		if (error.status === 404 && path !== '') {
+			store.expanded.delete(path)
+			saveExpanded()
+		}
+	}
+}
+
+/** Reloads every loaded folder (after a change, or the view switched). */
+export async function reloadFolders() {
+	const paths = Object.keys(store.folders)
+	await Promise.all(paths.map((path) => loadFolder(path, true)))
+}
+
+/** @param {string} path */
+export async function toggleFolder(path) {
+	if (store.expanded.has(path)) {
+		store.expanded.delete(path)
+	} else {
+		store.expanded.add(path)
+		await loadFolder(path)
+	}
+	saveExpanded()
+}
+
+/**
+ * Opens the folders down to a path (a deep link, a search result).
+ *
+ * @param {string} path
+ * @param {boolean} self whether the path is a folder that opens too
+ */
+export async function reveal(path, self = false) {
+	for (const folder of self && path ? [...ancestors(path), path] : ancestors(path)) {
+		store.expanded.add(folder)
+		await loadFolder(folder)
+	}
+	saveExpanded()
+}
+
+/** @param {'markdown'|'all'} view */
+export async function setView(view) {
+	store.view = view
+	localStorage.setItem('moondot:view', view)
+	await reloadFolders()
+}
+
+/**
+ * Every page, for previous and next; forgotten when files change.
+ */
+export async function loadPages(force = false) {
+	if (store.pages === null || force) {
+		const { pages } = await api.pages()
+		store.pages = pages.sort(comparePaths)
+	}
+	return store.pages
+}
+
+/** After a create, move, copy or delete: the tree and the pages again. */
+export async function changed() {
+	store.pages = null
+	await reloadFolders()
+}

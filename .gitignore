@@ -1,8 +1,10 @@
 vendor/
 node_modules/
 app/moondot/js/
+app/moondot/css/
 .phpunit.cache/
 .phpunit.result.cache
 .php-cs-fixer.cache
 test-results/
 playwright-report/
+test-results/
