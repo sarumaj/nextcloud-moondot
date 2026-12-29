@@ -1,0 +1,14 @@
+<?php
+
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// IRootFolder of nextcloud/ocp extends this server class, which the package does not ship.
+// Psalm needs it to analyse the code that uses the root folder.
+
+namespace OC\Hooks;
+
+interface Emitter {
+	public function listen($scope, $method, callable $callback);
+
+	public function removeListener($scope = null, $method = null, ?callable $callback = null);
+}
