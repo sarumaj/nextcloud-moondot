@@ -60,7 +60,7 @@ exception into JSON. The logic is in services that tests can run without Nextclo
 | --------------------------- | ---------------------------------------------------------------------------- |
 | `Controller\PageController` | The app's page; every `/apps/moondot/…` page URL (deep links) loads it.      |
 | `Controller\ApiController`  | The JSON API below; CSRF checked (no `#[NoCSRFRequired]` on API routes).     |
-| `Service\SettingsService`   | The user's wiki root, in `IUserConfig` (`moondot`, `wiki_root`).             |
+| `Service\SettingsService`   | The wiki root and the editor layout, in `IUserConfig` (`moondot`).           |
 | `Service\WikiRoot`          | Resolves wiki paths to nodes, and nodes back to wiki paths: the sandbox.     |
 | `Service\WikiService`       | List, read, save (with a version check), create, rename, move, copy, delete. |
 | `Service\SearchService`     | Names, tags, aliases and contents of the pages, with limits.                 |
@@ -101,8 +101,8 @@ All under `/apps/moondot/api/v1`, JSON, the CSRF token in the `requesttoken` hea
 
 | Method and path       | Does                                                                  |
 | --------------------- | --------------------------------------------------------------------- |
-| `GET settings`        | `{root, rootName}` (`root` is the absolute path in Files, or `""`).   |
-| `PUT settings`        | `{root}`: sets the wiki root (a folder, not `/`); returns as GET.     |
+| `GET settings`        | `{root, rootName, layout}` (`root`: the path in Files, or `""`).      |
+| `PUT settings`        | `{root}`, `{layout}` or both: sets them; returns as GET.              |
 | `GET tree?path=&all=` | One folder's entries, folders first; `.md` only unless `all=1`.       |
 | `GET pages`           | Every page of the wiki in tree order (previous/next, links).          |
 | `GET page?path=`      | `{path, name, content, etag, mtime, permissions}` of a `.md` file.    |
@@ -128,8 +128,12 @@ ZIP by Nextcloud's `?accept=zip`.
 
 `GET page` returns the file's etag; `PUT page` sends it back. When the file changed in between
 (the Text app, a sync client, another tab), the save answers 409 with the current etag, and the
-editor offers *Overwrite* or *Reload* (keeping the user's text to copy). Saving writes with
-`File::putContent`, so Nextcloud keeps a version, and takes the file's lock.
+editor offers *Overwrite* or *Reload* (keeping the user's text to copy). The check and the write
+hold a lock of the app's own per file (`ILockingProvider`, key `moondot/save/<file id>`), so of
+two saves from the same version only one is written; Nextcloud's own file lock is taken by the
+write itself and cannot cover the check. Saving writes with `File::putContent`, so Nextcloud
+keeps a version. Pages over 10 MiB do not open in the editor (413). A save without `content` is
+refused (an empty page is sent as `""`).
 
 #### Search
 
@@ -140,9 +144,9 @@ folder, then:
 1. matches the query against the name, then the `tags` and `aliases` (`#tag` searches the tags
    only), from `FrontmatterReader`, then the contents;
 2. reads a page's content only while the result list is not full, and only up to 1 MiB of it;
-3. caches what it read per file id and etag in Nextcloud's local memory cache (`ICacheFactory`),
-   so typing does not read every page again;
-4. stops at 100 results or 2 seconds, and says so in the answer (`truncated`).
+3. caches what it read per user, file id and etag in Nextcloud's local memory cache
+   (`ICacheFactory`), so typing does not read every page again;
+4. stops at 100 results, 2 seconds or 20,000 pages, and says so in the answer (`truncated`).
 
 The snippet is plain text (frontmatter and Markdown markup are not stripped, as in Markdown
 Wiki) with the match's offsets, so that the browser can highlight it without HTML from the
@@ -300,12 +304,12 @@ user's locale. The app ships in English first; translations come in `l10n/`.
 | PHP    | PHPUnit, `nextcloud/ocp` interfaces     | The sandbox (every rejected path), services, controllers' status codes, search. |
 | JS     | Vitest (jsdom)                          | Frontmatter round trips, rendering, slugs, the toc, formatting, components.     |
 | Static | Psalm, php-cs-fixer, ESLint, Stylelint  | Nextcloud's coding standards.                                                   |
-| Server | dawid/ci-actions `nextcloud-app-server` | Install, enable, routes and `tests/server/check.sh` on Nextcloud 32 and 35.     |
+| Server | dawid/ci-actions `nextcloud-app-server` | Install, enable, routes and `tests/server/check.py` on Nextcloud 32 and 35.     |
 | E2E    | Playwright                              | The browser against a real Nextcloud in Docker (below).                         |
 
 The PHP tests use fakes of the Files API that behave as Nextcloud's do: the same exceptions,
 `getRelativePath()` returning null outside, `get()` refusing `..`; those answers were recorded
-against a real Nextcloud (tests/e2e covers the same cases through HTTP).
+against a real Nextcloud (`tests/server/check.py` checks the same cases through HTTP).
 
 The end-to-end tests start the official `nextcloud` image with the built app mounted, seed a
 wiki (tests/e2e/fixtures: nested folders, long names, frontmatter of every type, code, Mermaid,

@@ -10,7 +10,7 @@ for Obsidian's properties (YAML frontmatter). The design is in `DESIGN.md`.
   `css/`; `js/` is built, not committed).
 - `src/`: the Vue 3 frontend (`@nextcloud/vue`), built by Vite into `app/moondot/js/`.
 - `tests/php/`: PHPUnit (no Nextcloud, no network), `tests/js/`: Vitest, `tests/e2e/`: Playwright
-  against a real Nextcloud in Docker, `tests/server/check.sh`: the app on a real Nextcloud (CI's
+  against a real Nextcloud in Docker, `tests/server/check.py`: the API on a real Nextcloud (CI's
   job `server`).
 - `docs/`: the details the README links to; `docs/parity.md` the behaviour this app keeps.
 - `composer.json` and `package.json`: development tools; the installed app needs neither.
@@ -21,8 +21,16 @@ Run what CI runs for what you changed, and look at each exit code (the full list
 `docs/developer.md`):
 
 ```bash
+composer install                                          # PHP 8.6: php:8.6-cli-alpine, as CI
+find app -name '*.php' -print0 | xargs -0 -n1 php -l
+vendor/bin/phpunit
+composer cs:check && composer psalm
 npx --yes markdownlint-cli2 "*.md" "docs/**/*.md"
+python3 tests/server/check.py                             # against a real Nextcloud, see docs
 ```
+
+New Psalm findings are fixed, not added to `psalm-baseline.xml`. PHP is formatted by
+`composer cs:fix`; a reformatting is a commit of its own.
 
 ## Conventions
 
