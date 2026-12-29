@@ -1,0 +1,37 @@
+# Moondot
+
+The Nextcloud app `moondot`: a Markdown wiki on a folder of the user's Nextcloud Files, with a
+navigation tree, a rendered view, an editor with preview, search, file management, and a panel
+for Obsidian's properties (YAML frontmatter). The design is in `DESIGN.md`.
+
+## Layout
+
+- `app/moondot/`: the app as servers install it (`appinfo/`, `lib/` PHP, `templates/`, `img/`,
+  `css/`; `js/` is built, not committed).
+- `src/`: the Vue 3 frontend (`@nextcloud/vue`), built by Vite into `app/moondot/js/`.
+- `tests/php/`: PHPUnit (no Nextcloud, no network), `tests/js/`: Vitest, `tests/e2e/`: Playwright
+  against a real Nextcloud in Docker, `tests/server/check.sh`: the app on a real Nextcloud (CI's
+  job `server`).
+- `docs/`: the details the README links to; `docs/parity.md` the behaviour this app keeps.
+- `composer.json` and `package.json`: development tools; the installed app needs neither.
+
+## Checks
+
+Run what CI runs for what you changed, and look at each exit code (the full list is in
+`docs/developer.md`):
+
+```bash
+npx --yes markdownlint-cli2 "*.md" "docs/**/*.md"
+```
+
+## Conventions
+
+- Commit messages: one line, Conventional Commits with the area as scope (`feat(tree): …`,
+  `fix(editor): …`, `docs: …`, `chore: …`), which the release bot reads. A change comes with its
+  README or `docs/` text and an entry under `## Unreleased` in `CHANGELOG.md` (Keep a Changelog:
+  `### Added`, `### Changed`, `### Fixed`).
+- Markdown: lines of at most 100 characters (tables excepted), tables aligned.
+- PHP, JavaScript, Vue and CSS indented with tabs (`.editorconfig`).
+- Every source file starts with `SPDX-License-Identifier: AGPL-3.0-or-later`.
+- The repository stays generic: no deployment-specific host names or setups.
+- Pictures (PNG) are in Git LFS (`.gitattributes`).

@@ -1,0 +1,35 @@
+---
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# The Markdown must pass markdownlint. The app's own checks (PHP, the frontend, a real
+# Nextcloud) come with the app's code.
+# A failure blocks the merge (branch protection: all checks required).
+name: CI
+# A failed job mails whoever started the run. Renovate's bot has no mailbox: when its
+# branch fails, Renovate opens a pull request, which mails the repository's watchers.
+enable-email-notifications: true
+"on":
+  push:
+    branches: [main, "renovate/**"]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  markdown:
+    runs-on: docker
+    container: docker.io/library/node:26-bookworm
+    timeout-minutes: 10
+    steps:
+      - name: Check out
+        run: &checkout |
+          git init -q . && git remote add origin "${{ github.server_url }}/${{ github.repository }}.git"
+          git fetch -q --depth 1 origin "${{ github.sha }}"
+          git checkout -q FETCH_HEAD
+
+      - name: Check the Markdown with markdownlint
+        run: npx --yes markdownlint-cli2 "*.md" "docs/**/*.md"

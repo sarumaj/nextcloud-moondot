@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# The licence of the files that cannot carry a header of their own.
+version = 1
+
+[[annotations]]
+path = ["**/*.png", "**/*.json", "**/*.md", "**/*.svg", ".gitattributes", ".gitignore"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 Dawid Ciepiela"
+SPDX-License-Identifier = "AGPL-3.0-or-later"
