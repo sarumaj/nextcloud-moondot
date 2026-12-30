@@ -42,6 +42,8 @@ const EXTERNAL = /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i
  * - relative images become WebDAV URLs of the wiki's files; relative links to pages get
  *   `data-page` (the app opens them), to other files `data-file` and the WebDAV URL; external
  *   links open in a new tab;
+ * - task lists' boxes are `input.moondot-task` (disabled; the view enables them), the class
+ *   kept only on marked's own boxes;
  * - DOMPurify with the HTML profile, without styles, forms and frames, and ids only on
  *   headings and footnotes (`footnote-…`).
  *
@@ -59,6 +61,7 @@ export function renderMarkdown(text, { path, fileUrl, pageUrl, footnotes = 'Foot
 	const slug = createSlugger()
 	/** @type {Heading[]} */
 	const headings = []
+	const nonce = randomNonce()
 	const marked = new Marked({ gfm: true, breaks: false })
 	marked.use(markedFootnote({ description: footnotes }))
 	marked.use(callouts())
@@ -73,6 +76,11 @@ export function renderMarkdown(text, { path, fileUrl, pageUrl, footnotes = 'Foot
 				headings.push({ level: depth, text: plain, id })
 				return `<h${depth} id="${id}">${inner}</h${depth}>\n`
 			},
+			// Marked's check box, marked as a task's with this rendering's nonce: the sanitiser
+			// keeps the class `moondot-task` only on these, not on a page's own HTML.
+			checkbox({ checked }) {
+				return `<input class="moondot-task" data-moondot-task="${nonce}"${checked ? ' checked=""' : ''} disabled="" type="checkbox"> `
+			},
 			code({ text: code, lang }) {
 				const language = (lang ?? '').trim().split(/\s+/)[0].toLowerCase()
 				if (language === 'mermaid') {
@@ -85,15 +93,15 @@ export function renderMarkdown(text, { path, fileUrl, pageUrl, footnotes = 'Foot
 		},
 	})
 	const raw = marked.parse(bodyOf(text), { async: false })
-	const html = sanitize(raw, { path, fileUrl, pageUrl })
+	const html = sanitize(raw, { path, fileUrl, pageUrl, nonce })
 	return { html, headings }
 }
 
 /**
  * @param {string} raw
- * @param {{path: string, fileUrl: (p: string) => string, pageUrl: (p: string) => string}} context
+ * @param {{path: string, fileUrl: (p: string) => string, pageUrl: (p: string) => string, nonce: string}} context
  */
-function sanitize(raw, { path, fileUrl, pageUrl }) {
+function sanitize(raw, { path, fileUrl, pageUrl, nonce }) {
 	const purify = DOMPurify()
 	purify.addHook('uponSanitizeElement', (node, data) => {
 		// The task lists' check boxes stay (disabled), no other input.
@@ -106,6 +114,14 @@ function sanitize(raw, { path, fileUrl, pageUrl }) {
 			node.removeAttribute('id')
 		}
 		node.removeAttribute('name')
+		if (node.tagName === 'INPUT') {
+			const task = node.getAttribute('data-moondot-task') === nonce
+			node.removeAttribute('data-moondot-task')
+			node.classList.toggle('moondot-task', task)
+			if (node.getAttribute('class') === '') {
+				node.removeAttribute('class')
+			}
+		}
 		if (node.tagName === 'IMG') {
 			rewriteImage(node, path, fileUrl)
 		} else if (node.tagName === 'A') {
@@ -171,6 +187,13 @@ function rewriteLink(a, pagePath, fileUrl, pageUrl) {
 		a.setAttribute('target', '_blank')
 		a.setAttribute('rel', 'noopener noreferrer')
 	}
+}
+
+/** A value a page cannot guess, for the marks of one rendering. */
+function randomNonce() {
+	const bytes = new Uint8Array(12)
+	crypto.getRandomValues(bytes)
+	return [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('')
 }
 
 /** @param {string} url */

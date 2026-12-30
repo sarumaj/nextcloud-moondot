@@ -3,6 +3,7 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup>
+import { showError } from '@nextcloud/dialogs'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import NcButton from '@nextcloud/vue/components/NcButton'
@@ -14,15 +15,20 @@ import PrevNext from './PrevNext.vue'
 import TableOfContents from './TableOfContents.vue'
 import WikiBreadcrumbs from './WikiBreadcrumbs.vue'
 import { api, davUrl } from '../../api.js'
+import { retryLocked } from '../../files/retry.js'
 import { parseProperties, propertyTypes } from '../../frontmatter/properties.js'
 import { splitFrontmatter } from '../../frontmatter/split.js'
 import { t } from '../../l10n.js'
 import { renderMarkdown, tableOfContents, withoutTitleHeading } from '../../markdown/render.js'
+import { locateTask, setTaskAt, taskStates } from '../../markdown/tasks.js'
 import { basename, pageTitle } from '../../paths.js'
 import { pageHref, routeTo } from '../../router.js'
 import { loadPages, store, wikiIndex } from '../../store.js'
 
-/** A page: its toolbar, title, rendered content, table of contents and previous/next. */
+/**
+ * A page: its toolbar, title, rendered content, table of contents and previous/next. Its tasks
+ * can be ticked when the user may change the page.
+ */
 const props = defineProps({
 	path: { type: String, required: true },
 })
@@ -37,16 +43,23 @@ const activeHeading = ref('')
 const body = ref(null)
 let scroller = null
 
+function renderOptions() {
+	return {
+		path: props.path,
+		fileUrl: (p) => davUrl(store.settings.root, p),
+		pageUrl: pageHref,
+		footnotes: t('Footnotes'),
+		index: wikiIndex(),
+	}
+}
+
 const rendered = computed(() => page.value
-	? withoutTitleHeading(renderMarkdown(page.value.content, {
-			path: props.path,
-			fileUrl: (p) => davUrl(store.settings.root, p),
-			pageUrl: pageHref,
-			footnotes: t('Footnotes'),
-			index: wikiIndex(),
-		}), pageTitle(basename(props.path)))
+	? withoutTitleHeading(renderMarkdown(page.value.content, renderOptions()), pageTitle(basename(props.path)))
 	: { html: '', headings: [] })
 const toc = computed(() => tableOfContents(rendered.value.headings))
+const ticking = ref(false)
+/** False once the view is gone: a write still on its way then changes nothing shown. */
+let alive = true
 
 // The properties, with the types the vault recorded (the API reads them).
 const properties = computed(() => {
@@ -74,6 +87,61 @@ async function load() {
 	}
 	await nextTick()
 	scrollToHash()
+}
+
+/** The task boxes' states of a text as this page renders it. @param {string} text */
+function renderedTasks(text) {
+	return taskStates(renderMarkdown(text, renderOptions()).html)
+}
+
+/**
+ * Ticks or unticks a task and writes the page, only over the version shown (its etag). The box
+ * is found in the text by markdown/tasks.js's proof, or not ticked. When the page was changed
+ * elsewhere it is read again and shown as it is now, and the user ticks again if they still
+ * want to: the task may have moved, been copied or changed.
+ *
+ * @param {{index: number, checked: boolean}} change
+ */
+async function tick({ index, checked }) {
+	if (ticking.value || !page.value) {
+		return
+	}
+	ticking.value = true
+	const path = props.path
+	const shown = page.value
+	try {
+		const at = locateTask(shown.content, index, renderedTasks)
+		if (at === null) {
+			showError(t('This task cannot be ticked here. Edit the page to change it.'))
+			return
+		}
+		const content = setTaskAt(shown.content, at, checked)
+		try {
+			const result = await retryLocked(() => api.savePage(path, content, shown.etag))
+			if (alive) {
+				page.value = { ...shown, content, etag: result.etag }
+			}
+		} catch (e) {
+			if (!alive) {
+				return
+			}
+			if (e.status !== 409) {
+				showError(e.message)
+				return
+			}
+			showError(t('The page was changed elsewhere. It is shown as it is now.'))
+			const now = await api.page(path)
+			if (alive) {
+				page.value = now
+			}
+		}
+	} catch (e) {
+		if (alive) {
+			showError(e.message)
+		}
+	} finally {
+		ticking.value = false
+	}
 }
 
 function scrollToHash() {
@@ -142,7 +210,10 @@ onMounted(() => {
 	// A callout folded or unfolded shows or hides its headings ("toggle" does not bubble).
 	body.value?.addEventListener('toggle', onScroll, true)
 })
-onBeforeUnmount(() => scroller?.removeEventListener('scroll', onScroll))
+onBeforeUnmount(() => {
+	alive = false
+	scroller?.removeEventListener('scroll', onScroll)
+})
 watch(() => props.path, load, { immediate: true })
 watch(() => route.hash, scrollToHash)
 
@@ -186,7 +257,12 @@ defineExpose({ page, reload: load })
 						:error="properties.ok ? '' : properties.error"
 						@tag="(tag) => emit('tag', tag)" />
 					<slot name="beforeContent" :page="page" />
-					<MarkdownContent :html="rendered.html" @heading="goTo" />
+					<MarkdownContent
+						:html="rendered.html"
+						:tasks="!!page.permissions?.update"
+						:busy="ticking"
+						@heading="goTo"
+						@task="tick" />
 					<PrevNext :path="path" />
 				</div>
 				<aside v-if="tocShown && toc.length" class="page-view__toc">

@@ -1,9 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Dawid Ciepiela
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// What pages render beyond GitHub Flavored Markdown: Obsidian's callouts and math.
+// What pages render beyond GitHub Flavored Markdown (Obsidian's callouts, math) and what the
+// view does with them (ticking tasks).
 import { expect, test } from '@playwright/test'
-import { login, setRoot, shot } from './helpers.js'
+import { api, login, setRoot, shot } from './helpers.js'
 
 test.beforeEach(async ({ page }) => {
 	await login(page)
@@ -100,4 +101,69 @@ test('math: inline and displayed, KaTeX loaded only for pages with math, in both
 			headers: { 'OCS-APIRequest': 'true', requesttoken: await page.evaluate(() => window.OC.requestToken) },
 		})
 	}
+})
+
+test('tasks: ticked in the view and written back, never over changes made elsewhere', async ({ page }) => {
+	const path = 'Projects/Markdown/Tasks.md'
+	const read = () => api(page, 'GET', `page?path=${encodeURIComponent(path)}`)
+	const saved = () => page.waitForResponse((r) => r.url().includes('/api/v1/page') && r.request().method() === 'PUT')
+	await page.goto(`/index.php/apps/moondot/p/${path}`)
+	const article = page.locator('.moondot-markdown')
+	const box = (name) => article.getByRole('checkbox', { name, exact: true })
+	await expect(article.locator('input.moondot-task')).toHaveCount(4)
+	await expect(box('Water the tomatoes')).toBeEnabled()
+	const original = (await read()).content
+
+	// Ticks by mouse and keyboard, nested and in a closed callout opened by the reader: each
+	// written into its own line (not the look-alike in HTML above), the callout stays open and
+	// the box keeps the focus.
+	let write = saved()
+	await box('Water the tomatoes').check()
+	expect((await write).ok()).toBe(true)
+	await expect(box('Water the tomatoes')).toBeChecked()
+	write = saved()
+	await box('Basil').focus()
+	await page.keyboard.press('Space')
+	await write
+	await expect(box('Basil')).toBeChecked()
+	await expect(box('Basil')).toBeFocused()
+	await article.locator('details summary').click()
+	write = saved()
+	await box('Mulch the beds').check()
+	await write
+	await expect(article.locator('details')).toHaveAttribute('open')
+	await expect(box('Mulch the beds')).toBeChecked()
+	write = saved()
+	await box('Buy seeds').uncheck()
+	await write
+	await expect(box('Buy seeds')).not.toBeChecked()
+	expect((await read()).content).toBe(original
+		.replace('- [ ] Water', '- [x] Water')
+		.replace('- [x] Buy', '- [ ] Buy')
+		.replace('- [ ] Basil', '- [x] Basil')
+		.replace('> - [ ] Mulch', '> - [x] Mulch'))
+	await shot(page, 'tasks')
+	await page.reload()
+	await expect(box('Water the tomatoes')).toBeChecked()
+	await expect(box('Buy seeds')).not.toBeChecked()
+
+	// Changed elsewhere: nothing is written, the page is shown as it is now, a new tick works.
+	const other = await read()
+	await api(page, 'PUT', 'page', { path, content: other.content.replace('Water the tomatoes', 'Water the beans'), etag: other.etag })
+	write = saved()
+	await box('Buy seeds').check()
+	expect((await write).status()).toBe(409)
+	await expect(page.getByText('The page was changed elsewhere. It is shown as it is now.', { exact: true })).toBeVisible()
+	await expect(box('Water the beans')).toBeChecked()
+	await expect(box('Buy seeds')).not.toBeChecked()
+	expect((await read()).content).toContain('- [ ] Buy seeds')
+	write = saved()
+	await box('Buy seeds').check()
+	expect((await write).ok()).toBe(true)
+	expect((await read()).content).toContain('- [x] Water the beans\n- [x] Buy seeds')
+
+	// The editor's preview shows the boxes, not for ticking.
+	await api(page, 'PUT', 'settings', { layout: 'side' })
+	await page.locator('.page-view__edit').click()
+	await expect(page.locator('.page-editor__preview input.moondot-task').first()).toBeDisabled()
 })

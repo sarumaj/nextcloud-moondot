@@ -15,23 +15,93 @@ import { store } from '../../store.js'
  * A rendered page (HTML from markdown/render.js, already sanitised): code highlighted,
  * math drawn, diagrams drawn (again when Nextcloud's theme switches); links to pages open in
  * the app, '#heading' links scroll; a wikilink to a page not written yet offers to create it.
+ * With `tasks`, the task lists' check boxes can be ticked: each change is told as `task`
+ * ({index, checked}); while `busy` (the parent writes the page) other changes are refused, and
+ * afterwards the boxes show the page again (its new HTML, or the old one after a failure).
+ * Opened callouts and the focused box stay so when the HTML changes.
  */
 const props = defineProps({
 	html: { type: String, required: true },
 	cssclasses: { type: Array, default: () => [] },
+	tasks: { type: Boolean, default: false },
+	busy: { type: Boolean, default: false },
 })
-const emit = defineEmits(['heading'])
+const emit = defineEmits(['heading', 'task'])
 const router = useRouter()
 const article = ref(null)
 let observer = null
 
 async function enhance() {
 	await nextTick()
+	applyTasks()
+	restore()
 	// The element of this render: the page may be left while a library loads.
 	const root = article.value
 	if (root) {
 		await Promise.all([highlightCode(root), loadSvgImages(root), renderMath(root)])
 		await renderDiagrams(root)
+	}
+}
+
+/** The task boxes, named by their item's text (without its nested lists), shown as the page has them. */
+function applyTasks() {
+	const boxes = article.value ? [...article.value.querySelectorAll('input.moondot-task')] : []
+	boxes.forEach((box, index) => {
+		box.checked = box.defaultChecked
+		box.disabled = !props.tasks
+		box.dataset.task = String(index)
+		const item = box.closest('li')?.cloneNode(true)
+		item?.querySelectorAll('ul, ol, input').forEach((child) => child.remove())
+		const name = item?.textContent.trim().replace(/\s+/g, ' ')
+		if (name) {
+			box.setAttribute('aria-label', name)
+		}
+	})
+}
+
+function change(event) {
+	const box = event.target
+	if (!box.matches?.('input.moondot-task[data-task]')) {
+		return
+	}
+	if (props.busy) {
+		box.checked = !box.checked
+		return
+	}
+	emit('task', { index: Number(box.dataset.task), checked: box.checked })
+}
+
+/** What the reader changed in the rendered page, kept when the HTML is rendered again. */
+let kept = null
+
+function keep() {
+	const root = article.value
+	if (!root) {
+		return
+	}
+	const focused = root.contains(document.activeElement) ? document.activeElement : null
+	kept = {
+		folds: [...root.querySelectorAll('details')].map((fold) => fold.open),
+		box: focused?.matches('input.moondot-task') ? focused.dataset.task : undefined,
+	}
+}
+
+/** Restores `kept` when the page has the same callouts (the same page, written). */
+function restore() {
+	const root = article.value
+	const was = kept
+	kept = null
+	if (!root || !was) {
+		return
+	}
+	const folds = [...root.querySelectorAll('details')]
+	if (folds.length === was.folds.length) {
+		folds.forEach((fold, i) => {
+			fold.open = was.folds[i]
+		})
+	}
+	if (was.box !== undefined) {
+		root.querySelector(`input.moondot-task[data-task="${was.box}"]`)?.focus()
 	}
 }
 
@@ -69,7 +139,12 @@ onBeforeUnmount(() => {
 		freeSvgImages(article.value)
 	}
 })
+// Before the new HTML replaces the old.
+watch(() => props.html, keep, { flush: 'pre' })
 watch(() => props.html, enhance)
+watch(() => props.tasks, applyTasks)
+// A write that failed leaves the HTML as it was: the boxes show the page again.
+watch(() => props.busy, (busy) => busy || applyTasks())
 </script>
 
 <template>
@@ -80,6 +155,7 @@ watch(() => props.html, enhance)
 		class="moondot-markdown"
 		:data-cssclasses="cssclasses.join(' ') || undefined"
 		@click="click"
+		@change="change"
 		v-html="html" />
 	<!-- eslint-enable vue/no-v-html -->
 </template>

@@ -70,7 +70,8 @@ test('a page: GFM, code, a diagram, an image, contents, previous and next', asyn
 	await page.goto('/index.php/apps/moondot/p/Home.md')
 	const article = page.locator('.moondot-markdown')
 	await expect(article.locator('table')).toBeVisible()
-	await expect(article.locator('input[type=checkbox][disabled]')).toHaveCount(2)
+	// The task list's boxes, which the admin may tick.
+	await expect(article.locator('input.moondot-task:enabled')).toHaveCount(2)
 	await expect(article.locator('pre code.hljs .hljs-keyword').first()).toBeVisible()
 	await expect(article.locator('.moondot-mermaid svg')).toBeVisible()
 	const image = article.locator('img[alt=Logo]')

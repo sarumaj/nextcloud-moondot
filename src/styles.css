@@ -56,6 +56,10 @@
 	vertical-align: middle;
 }
 
+.moondot-markdown input.moondot-task:enabled {
+	cursor: pointer;
+}
+
 .moondot-markdown a {
 	color: var(--color-primary-element);
 	text-decoration: underline;
