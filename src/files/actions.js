@@ -11,6 +11,7 @@ import { router, routeTo } from '../router.js'
 import { changed, loadFolder, renamed, reveal, store } from '../store.js'
 import { shown, shownItem } from './current.js'
 import { isWithin, markdownLink, movedPath, pageFileName, renamedName, uploadPlan } from './names.js'
+import { retryLocked } from './retry.js'
 
 /**
  * The file actions of the tree's menus, the create menu and drag and drop: each asks what it
@@ -142,7 +143,7 @@ async function moveTo(entry, to) {
 	if (!(await leaveEditorFor(entry.path))) {
 		return false
 	}
-	if (await attempt(() => api.move(entry.path, to)) === undefined) {
+	if (await attempt(() => retryLocked(() => api.move(entry.path, to))) === undefined) {
 		return false
 	}
 	renamed(entry.path, to)
@@ -201,7 +202,7 @@ export async function remove(entry) {
 	if (!(await ask('delete', { entry })) || !(await leaveEditorFor(entry.path))) {
 		return
 	}
-	if (await attempt(() => api.remove(entry.path)) === undefined) {
+	if (await attempt(() => retryLocked(() => api.remove(entry.path))) === undefined) {
 		return
 	}
 	if (isWithin(store.currentFolder, entry.path)) {

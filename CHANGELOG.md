@@ -50,5 +50,8 @@
 
 ### Fixed
 
+- **files:** renaming, moving or deleting the page open in the editor no longer fails with "is
+  locked" now and then: Nextcloud locks the file while the view that replaces the editor reads
+  it, so a write refused as locked is tried again (after 0.25, 0.75 and 1.5 s).
 - **tree:** a long file or folder name no longer pushes the navigation sideways: it is cut with an
   ellipsis and shown whole on hover (markdown-wiki's bug).
