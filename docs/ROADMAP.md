@@ -24,6 +24,7 @@ more). *Pick* means the item needs a decision first (scope, a dependency, or a c
 | Images and files by paste or drop                                      | editor (`attachments/` beside a page) |
 | German (du and Sie) and Polish                                         | `l10n/`                               |
 | Wikilinks (`[[Page#Heading\|text]]`) and image embeds, found by name   | view, preview, editor completion      |
+| Backlinks: the pages that link to this one, by wikilinks and links     | view, under the page                  |
 
 ## Ranked
 
@@ -31,7 +32,6 @@ more). *Pick* means the item needs a decision first (scope, a dependency, or a c
 | ---- | --------------------------------------------------------------------------------------------------------------------------- | ------ | ------ | ------------------------------------------------------------------------------------------------------ |
 | 1    | **Nextcloud Unified Search provider**: pages by name, tag and content in the header's search                                | high   | S      | `IProvider` over the existing `SearchService`; results open the page                                   |
 | 2    | **Callouts** (`> [!note]`, `[!warning]`, foldable `[!tip]-`) rendered as Obsidian does                                      | high   | S      | a `marked` extension, styled with Nextcloud's colours; seen as plain quotes in the review              |
-| 4    | **Backlinks**: the pages that link to this one, under the page                                                              | high   | M      | a scan like the search's, cached per etag; relative links and, once added, wikilinks                   |
 | 5    | **Recent pages and favourites**: the last ten opened per user; Nextcloud's favourites (shared with Files) in the navigation | high   | M      | recent in the user's app config; favourites through the tags API                                       |
 | 8    | **Tag index**: every tag with its pages; `#tag` chips lead there                                                            | medium | M      | from the search's scan                                                                                 |
 | 9    | **Page history** from Nextcloud's file versions: list, show, compare, restore                                               | high   | M      | the versions DAV API; a diff view                                                                      |
@@ -50,5 +50,5 @@ more). *Pick* means the item needs a decision first (scope, a dependency, or a c
 | 23   | **Offline and PWA**: open recent pages without a connection, queue saves                                                    | low    | L      | *Pick*: Nextcloud's session and CSRF make offline writes hard; the desktop client covers files offline |
 | 24   | **Graph view** of the links                                                                                                 | low    | M      | *Pick*: popular in Obsidian, little use in a family wiki                                               |
 
-Rank 1 and 2 are quick wins; 4 and 5 are the most asked-for features of wikis and
-Obsidian-like tools. They are the next pull requests.
+Rank 1 and 2 are quick wins; 5 is, after backlinks, the most asked-for feature of wikis and
+Obsidian-like tools. It is the next pull request.

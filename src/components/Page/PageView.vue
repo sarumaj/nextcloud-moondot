@@ -11,6 +11,7 @@ import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import PropertiesPanel from '../Properties/PropertiesPanel.vue'
 import MarkdownContent from './MarkdownContent.vue'
+import PageBacklinks from './PageBacklinks.vue'
 import PrevNext from './PrevNext.vue'
 import TableOfContents from './TableOfContents.vue'
 import WikiBreadcrumbs from './WikiBreadcrumbs.vue'
@@ -272,6 +273,7 @@ defineExpose({ page, reload: load })
 					<p v-if="length" class="page-view__length">
 						{{ length.words }} · {{ length.time }}
 					</p>
+					<PageBacklinks :path="path" />
 					<PrevNext :path="path" />
 				</div>
 				<aside v-if="tocShown && toc.length" class="page-view__toc">

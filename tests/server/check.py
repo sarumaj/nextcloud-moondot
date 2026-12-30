@@ -174,6 +174,15 @@ def run() -> bool:
     check("search: #tag", [r["path"] for r in api("GET", "search", q="#food")[1].get("results", [])] == ["Moved/Notes/Recipes.md"])
     check("search: nothing outside", api("GET", "search", q="secret")[1].get("results") == [])
 
+    # Backlinks: the pages that name a page, read again after a change (etag).
+    dav("PUT", f"{FOLDER}/Wiki/Linking.md", b"[[Recipes]] and [read](Shared/Read.md)\n")
+    status, back = api("GET", "backlinks", path="Moved/Notes/Recipes.md")
+    check("backlinks: a page naming it", status == 200 and [p["path"] for p in back.get("pages", [])] == ["Linking.md"], back)
+    check("backlinks: with the text", api("GET", "backlinks", path="Shared/Read.md")[1].get("pages", [{}])[0].get("content", "").startswith("[[Recipes]]"))
+    dav("PUT", f"{FOLDER}/Wiki/Linking.md", b"No links now.\n")
+    check("backlinks: after a change", api("GET", "backlinks", path="Moved/Notes/Recipes.md")[1].get("pages") == [])
+    check("backlinks: outside", api("GET", "backlinks", path="../Outside.md")[0] == 400)
+
     # A folder shared read-only with another user: readable, every write refused with 403.
     status, _ = ocs("POST", "cloud/users", {"userid": READER, "password": READER_PASSWORD})
     check("share: the reader's account", status == 200, status)

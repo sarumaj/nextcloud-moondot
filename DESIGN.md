@@ -114,6 +114,7 @@ All under `/apps/moondot/api/v1`, JSON, the CSRF token in the `requesttoken` hea
 | `POST copy`           | `{from}`: duplicates as `Name (copy).md`, `Name (copy 2).md`, …       |
 | `DELETE node?path=`   | Deletes into the trash bin (as Files does).                           |
 | `GET search?q=`       | Results `{path, name, match: name/tag/alias/content, snippet, tags}`. |
+| `GET backlinks?path=` | `{path, pages: [{path, content}], truncated}`: pages naming the page. |
 
 An entry of `tree` is `{name, path, type: folder/file, kind, mime, size, mtime, permissions}`,
 where `kind` is the icon's family (markdown, image, pdf, text, code, archive, file). The wiki
@@ -413,7 +414,29 @@ and the embeds `![[image.png]]` and `![[image.png|300]]`, in the view and the pr
   without `[[` is shown without waiting for it.
 - **Renaming** a page does not change the wikilinks (nor the relative links) to it; that is
   *Rename-safe links* in [docs/ROADMAP.md](docs/ROADMAP.md). Links by name keep working as long
-  as the name stays. Backlinks, once built, count wikilinks too.
+  as the name stays. Backlinks count wikilinks too (below).
+
+## Backlinks
+
+Under each page, *Linked from* lists the pages with a link to it, in tree order, with their
+folders; nothing is shown when there are none. What counts is exactly what a reader can follow:
+a link or wikilink (also a page embed) that the view opens as this page. Links in code, HTML
+comments and the frontmatter do not count, as they are not links in the view (Obsidian also
+counts the frontmatter's `[[links]]`, which the properties panel does not show as links).
+
+- **One set of rules:** which page a link goes to depends on the linking page's folder and,
+  for a wikilink, on every name in the wiki (above). The server does not repeat these rules
+  and parses no Markdown: `GET backlinks?path=` returns the other pages whose text holds the
+  page's name without its extension (case ignored, also percent-encoded or as HTML character
+  references), with their text, and the browser renders each as the view does and keeps those
+  with an `a[data-page]` of this page (`src/backlinks.js`). So of two `Plan.md` in the wiki
+  each gets only the links that go to it.
+- **No index of our own:** `BacklinkService` finds the pages as the search does (one file cache
+  query) and keeps the text it read in Nextcloud's local memory cache per user, file id and
+  etag (pages up to 64 KiB), so an edit or a rename counts the next time a page is shown. It
+  reads up to 1 MiB of a page and stops at 200 candidates, 4 MiB of text, 3 seconds or 20,000
+  pages, and says so (`truncated`; the view then says that not every page was searched).
+- Asked for each page shown, after the page itself; the view never waits for it.
 
 ## Beyond parity
 
