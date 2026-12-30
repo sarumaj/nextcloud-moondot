@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vitest'
 import { renderMath } from '../../src/markdown/enhance.js'
-import { inlineMath } from '../../src/markdown/math.js'
+import { blockMath, inlineMath, maskMath } from '../../src/markdown/math.js'
 import { renderMarkdown } from '../../src/markdown/render.js'
 
 function render(text) {
@@ -43,6 +43,25 @@ describe('inlineMath (Obsidian\'s rules)', () => {
 		expect(inlineMath('$a\n\nb$')).toBeNull()
 		expect(inlineMath('$$a\n  \nb$$')).toBeNull()
 	})
+
+	it('stops at a $ that cannot close and at a code span', () => {
+		expect(inlineMath('$5 and $6. Let $x$ be')).toBeNull()
+		expect(inlineMath('$5, then `$x$`.')).toBeNull()
+		expect(inlineMath('$$a\\$$$ holds')).toEqual({ raw: '$$a\\$$$', tex: 'a\\$', display: true })
+	})
+
+	it('reads blocks that end their line only', () => {
+		expect(blockMath('$$\na\n+ b\n$$\nafter')).toEqual({ raw: '$$\na\n+ b\n$$\n', tex: 'a\n+ b' })
+		expect(blockMath('$$a$$ and $$b$$')).toBeNull()
+		expect(blockMath('    $$a$$')).toBeNull()
+	})
+
+	it('masks formulas for the emphasis search, keeping the length', () => {
+		const src = '*The product $a*b$ is $5 and $$c*d$$.*'
+		const masked = maskMath(src)
+		expect(masked).toBe('*The product $aaa$ is $5 and $$aaa$$.*')
+		expect(masked).toHaveLength(src.length)
+	})
 })
 
 describe('math in the rendered page', () => {
@@ -63,6 +82,33 @@ describe('math in the rendered page', () => {
 	it('reads display math inside a paragraph and in lists, quotes and tables', () => {
 		expect(formulas(render('So $$a = b$$ holds.'))).toEqual([[true, 'a = b']])
 		expect(formulas(render('- $a$\n\n> $$b$$\n\n| x |\n| - |\n| $c$ |'))).toEqual([[false, 'a'], [true, 'b'], [false, 'c']])
+	})
+
+	it('finds formulas after prices, beside code and links, and in emphasis', () => {
+		expect(formulas(render('Costs $5 and $6. Let $x$ be real.'))).toEqual([[false, 'x']])
+		const code = render('Cost $5, then `$x$` and [a link](https://example.org/a) $y$.')
+		expect(code).toContain('<code>$x$</code>')
+		expect(code).toContain('<a href="https://example.org/a"')
+		expect(formulas(code)).toEqual([[false, 'y']])
+		const em = render('*The product $a*b$ is positive.* **$c_1 * d$**')
+		expect(em).toMatch(/^<p><em>The product <span[^>]*>\$a\*b\$<\/span> is positive\.<\/em> <strong><span/)
+	})
+
+	it('reads two displayed formulas in one line and a block right after text', () => {
+		expect(formulas(render('$$a$$ and $$b$$'))).toEqual([[true, 'a'], [true, 'b']])
+		const html = render('Some explanation\n$$\na\n+ b\n$$\nand more.')
+		expect(formulas(html)).toEqual([[true, 'a\n+ b']])
+		expect(html).not.toContain('<ul>')
+		expect(html).toContain('<p>Some explanation</p>')
+		expect(html).toContain('<p>and more.</p>')
+	})
+
+	it('keeps a paragraph whole when a line starts with an inline display formula', () => {
+		expect(render('Text\n$$a$$ and $$b$$ on.')).toMatch(/^<p>Text\n<span[^>]*>\$\$a\$\$<\/span> and <span[^>]*>\$\$b\$\$<\/span> on\.<\/p>/)
+	})
+
+	it('reads an escaped pipe in a table cell as a pipe of the formula', () => {
+		expect(formulas(render('| x |\n| - |\n| $\\|a\\|$ |'))).toEqual([[false, '|a|']])
 	})
 
 	it('keeps markup in a formula as text', () => {
@@ -92,5 +138,12 @@ describe('renderMath', () => {
 		await renderMath(root)
 		expect(root.querySelector('a, [href]')).toBeNull()
 		expect(root.querySelector('.evil')).toBeNull()
+		root.innerHTML = render('$\\rule{50em}{50em}$ $\\htmlStyle{color:red}{z}$ $\\includegraphics{x.png}$')
+		await renderMath(root)
+		expect(root.querySelector('img')).toBeNull()
+		const drawn = [...root.querySelectorAll('.katex-html')].map((el) => el.innerHTML).join('')
+		expect(drawn).toContain('20em')
+		expect(drawn).not.toContain('50em')
+		expect(drawn).not.toContain('color:red')
 	})
 })

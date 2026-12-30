@@ -27,9 +27,11 @@ let observer = null
 
 async function enhance() {
 	await nextTick()
-	if (article.value) {
-		await Promise.all([highlightCode(article.value), loadSvgImages(article.value), renderMath(article.value)])
-		await renderDiagrams(article.value)
+	// The element of this render: the page may be left while a library loads.
+	const root = article.value
+	if (root) {
+		await Promise.all([highlightCode(root), loadSvgImages(root), renderMath(root)])
+		await renderDiagrams(root)
 	}
 }
 

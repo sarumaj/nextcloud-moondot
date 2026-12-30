@@ -237,8 +237,12 @@ it, and opens after 700 ms of hovering.
   on every keystroke) and when the theme switches between light and dark.
 - Math (`$…$`, `$$…$$`, Obsidian's rules) becomes placeholders holding the source, drawn by
   KaTeX after DOMPurify (KaTeX's output needs `style` attributes, which the sanitiser removes)
-  with `trust: false` (no `\href`, `\htmlClass` and the like); KaTeX's style sheet and fonts
-  come with its chunk, on the first page with a formula.
+  with `trust: false` (no `\href`, `\htmlClass` and the like) and `maxSize` 20em; KaTeX's
+  style sheet and fonts come with its chunk, on the first page with a formula. An inline
+  formula ends at the first `$` that could close it: a `$` that cannot (after a space, before a
+  digit) or a backtick ends the attempt, so prices and code spans stay as they are. `*` and `_`
+  inside a formula are not emphasis (marked's `emStrongMask` hook). In a table a `|` in a
+  formula is written `\|`, as in Obsidian.
 
 #### The editor
 

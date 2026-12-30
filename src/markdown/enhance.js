@@ -71,7 +71,8 @@ function loadKatex() {
 
 /**
  * Draws the formulas of markdown/math.js's placeholders with KaTeX. KaTeX trusts no command
- * that makes links, classes or styles of the page's choosing (`trust: false`); a formula it
+ * that makes links, classes or styles of the page's choosing (`trust: false`) and no box wider
+ * or taller than 20em (`maxSize`, against a page that covers the app); a formula it
  * cannot read keeps its source, marked as an error with KaTeX's message as its title. The
  * formulas take the text's colour, so a theme switch needs no redraw.
  *
@@ -91,11 +92,11 @@ export async function renderMath(root) {
 	for (const block of blocks) {
 		const tex = safeDecode(block.dataset.tex ?? '')
 		const displayMode = block.classList.contains('moondot-math--display')
-		const key = `${displayMode ? '$$' : '$'}${tex}`
+		const key = `${displayMode}\n${tex}`
 		let drawn = formulas.get(key)
 		if (drawn === undefined) {
 			try {
-				drawn = { html: katex.renderToString(tex, { displayMode, throwOnError: true, trust: false, strict: 'ignore', output: 'htmlAndMathml' }) }
+				drawn = { html: katex.renderToString(tex, { displayMode, throwOnError: true, trust: false, strict: 'ignore', maxSize: 20, output: 'htmlAndMathml' }) }
 			} catch (error) {
 				drawn = { html: null, error: error instanceof Error ? error.message : String(error) }
 			}
