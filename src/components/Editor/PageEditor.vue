@@ -351,7 +351,10 @@ function headingsOf(target) {
 const links = {
 	path: () => props.path,
 	pages: () => loadPages(),
-	images: () => store.images ?? [],
+	async wikiIndex() {
+		await loadPages().catch(() => {})
+		return wikiIndex()
+	},
 	async headings(destination) {
 		if (destination === '') {
 			return headingsOf('')

@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Dawid Ciepiela
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { resolveWikilink } from '../markdown/wikilinks.js'
 import { basename, isPage, linkDestination, pageTitle, parent, relative } from '../paths.js'
 
 /**
@@ -66,27 +67,41 @@ export function wikilinkContext(line) {
 }
 
 /**
- * The completions of wikilink targets: each file by its name (a page without `.md`), or by its
- * path when another file has the same name, so the link finds it.
+ * The completions of wikilink targets: each file by the shortest text that finds it again
+ * (resolveWikilink()): its name (a page without `.md`), else with its folders, else as a
+ * relative path (`../Plan`) when a file of that name is nearer to the edited page.
  *
  * @param {string[]} files wiki paths
  * @param {string} from the edited page
  * @param {string} close what follows each (`]]`, or '' when it is there already)
+ * @param {import('../markdown/wikilinks.js').WikiIndex} index every page and image
  * @return {{label: string, detail: string, apply: string}[]}
  */
-export function wikilinkOptions(files, from, close) {
-	const name = (path) => (isPage(path) ? pageTitle(basename(path)) : basename(path))
-	const count = new Map()
-	for (const path of files) {
-		const key = name(path).toLowerCase()
-		count.set(key, (count.get(key) ?? 0) + 1)
-	}
+export function wikilinkOptions(files, from, close, index) {
 	return files
 		.filter((path) => path !== from)
 		.map((path) => {
-			const label = count.get(name(path).toLowerCase()) > 1 ? path.replace(/\.(?:md|markdown)$/i, '') : name(path)
+			const label = wikilinkTarget(path, from, index)
 			return { label, detail: parent(path), apply: label + close }
 		})
+}
+
+/**
+ * @param {string} path
+ * @param {string} from
+ * @param {import('../markdown/wikilinks.js').WikiIndex} index
+ */
+function wikilinkTarget(path, from, index) {
+	const bare = isPage(path) ? path.replace(/\.(?:md|markdown)$/i, '') : path
+	const segments = bare.split('/')
+	for (let take = 1; take <= segments.length; take++) {
+		const text = segments.slice(-take).join('/')
+		if (resolveWikilink(text, from, index) === path) {
+			return text
+		}
+	}
+	const near = relative(from, bare)
+	return near.startsWith('../') ? near : `./${near}`
 }
 
 /**
@@ -97,12 +112,13 @@ export function wikilinkOptions(files, from, close) {
  * @param {() => Promise<string[]>} options.pages every page
  * @param {(destination: string) => Promise<{text: string, id: string}[]>} options.headings
  *   the headings of a typed page destination ('' for the edited page)
- * @param {() => string[]} options.images every image (once the pages are loaded)
+ * @param {() => Promise<import('../markdown/wikilinks.js').WikiIndex|null>} options.wikiIndex
+ *   every page and image (null when they cannot be loaded)
  * @param {(target: string) => Promise<{text: string, id: string}[]>} options.wikiHeadings the
  *   headings of the page a wikilink target names ('' for the edited page)
  * @return {import('@codemirror/autocomplete').CompletionSource}
  */
-export function linkCompletions({ path, pages, headings, images, wikiHeadings }) {
+export function linkCompletions({ path, pages, headings, wikiIndex, wikiHeadings }) {
 	return async (context) => {
 		const line = context.state.doc.lineAt(context.pos)
 		const before = line.text.slice(0, context.pos - line.from)
@@ -110,8 +126,12 @@ export function linkCompletions({ path, pages, headings, images, wikiHeadings })
 		if (wiki) {
 			const close = line.text.slice(context.pos - line.from).startsWith(']]') ? '' : ']]'
 			if (wiki.heading === null) {
-				const files = [...await pages(), ...(wiki.embed ? images() : [])]
-				return { from: context.pos - wiki.target.length, options: wikilinkOptions(files, path(), close), validFor: /^[^[\]|#\n]*$/ }
+				const index = await wikiIndex()
+				if (index === null) {
+					return null
+				}
+				const files = wiki.embed ? [...index.pages, ...index.images] : index.pages
+				return { from: context.pos - wiki.target.length, options: wikilinkOptions(files, path(), close, index), validFor: /^[^[\]|#\n]*$/ }
 			}
 			const options = (await wikiHeadings(wiki.target)).map((heading) => ({ label: heading.text, apply: heading.text + close }))
 			return { from: context.pos - wiki.heading.length, options, validFor: /^[^[\]|#\n]*$/ }

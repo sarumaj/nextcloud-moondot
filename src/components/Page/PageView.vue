@@ -58,8 +58,13 @@ async function load() {
 	loading.value = true
 	error.value = ''
 	try {
-		// The wiki's files too (once), so wikilinks are found at the first render.
-		const [loaded] = await Promise.all([api.page(props.path), loadPages().catch(() => null)])
+		// The wiki's files too (once): a page with wikilinks waits for them, so its links are
+		// found at the first render.
+		const files = loadPages().catch(() => null)
+		const loaded = await api.page(props.path)
+		if (loaded.content.includes('[[')) {
+			await files
+		}
 		page.value = loaded
 	} catch (e) {
 		page.value = null

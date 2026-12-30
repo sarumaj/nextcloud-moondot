@@ -64,10 +64,19 @@ describe('resolveWikilink', () => {
 		expect(resolveWikilink('', from, index)).toBe(from)
 	})
 
+	it('finds pages with dots in their names, and ignores the case of relative paths', () => {
+		const dotted = { pages: ['Notes/Node.js.md', 'example.com.md'], images: [] }
+		expect(resolveWikilink('Node.js', 'Home.md', dotted)).toBe('Notes/Node.js.md')
+		expect(resolveWikilink('example.com', 'Home.md', dotted)).toBe('example.com.md')
+		expect(resolveWikilink('./node.js', 'Notes/Other.md', dotted)).toBe('Notes/Node.js.md')
+		expect(resolveWikilink('../../x', 'Home.md', dotted)).toBeNull()
+	})
+
 	it('puts new pages beside the page, or from the root with folders', () => {
 		expect(newPagePath('Ideas', from)).toBe('Projects/Garden/Ideas.md')
 		expect(newPagePath('Ideas/Later', from)).toBe('Ideas/Later.md')
 		expect(newPagePath('Ideas.md', 'Home.md')).toBe('Ideas.md')
+		expect(newPagePath('../../Out', 'Home.md')).toBeNull()
 	})
 })
 
@@ -120,6 +129,21 @@ describe('wikilinks in a page', () => {
 		expect(div.querySelector('a').textContent).toBe('<img src=x onerror=alert(1)>')
 		expect(div.querySelector('b')).toBeNull()
 		expect(div.querySelectorAll('a')[1].textContent).toBe('<b>bold</b>')
+	})
+
+	it('leave Markdown links alone that look like them', () => {
+		const inline = render('[[Plan]](https://example.org)').querySelector('a')
+		expect(inline.getAttribute('href')).toBe('https://example.org')
+		expect(inline.textContent).toBe('[Plan]')
+		const outer = render('[see [[Plan]]](https://example.org)').querySelectorAll('a')
+		expect(outer).toHaveLength(1)
+		expect(outer[0].getAttribute('href')).toBe('https://example.org')
+	})
+
+	it('are rendered as text when they would leave the wiki', () => {
+		const div = render('[[../../../Out]]', { path: 'Home.md' })
+		expect(div.querySelector('a')).toBeNull()
+		expect(div.querySelector('span.moondot-wikilink').textContent).toBe('../../../Out')
 	})
 
 	it('work in tables with an escaped bar', () => {

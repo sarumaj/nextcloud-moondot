@@ -56,11 +56,14 @@ describe('link autocomplete', () => {
 		expect(wikilinkContext('[[Plan]] and')).toBeNull()
 	})
 
-	it('offers wikilink targets by name, by path when the name is not unique', () => {
-		const options = wikilinkOptions(['Home.md', 'Notes/Plan.md', 'Projects/Plan.md', 'assets/logo.svg'], 'Home.md', ']]')
-		expect(options.map((o) => o.apply)).toEqual(['Notes/Plan]]', 'Projects/Plan]]', 'logo.svg]]'])
-		expect(options[2].detail).toBe('assets')
-		expect(wikilinkOptions(['Plan.md'], 'Home.md', '')[0].apply).toBe('Plan')
+	it('offers wikilink targets by the shortest text that finds them again', () => {
+		const index = { pages: ['Home.md', 'Plan.md', 'Garden/Plan.md', 'Garden/Seeds.md', 'Old/Garden/Plan.md', 'Node.js.md'], images: ['assets/logo.svg'] }
+		const files = [...index.pages, ...index.images]
+		const from = (page) => wikilinkOptions(files, page, '', index).map((o) => o.apply)
+		// From Garden/Seeds.md the bare "Plan" is Garden/Plan.md: the root's needs a path.
+		expect(from('Garden/Seeds.md')).toEqual(['Home', '../Plan', 'Plan', 'Old/Garden/Plan', 'Node.js', 'logo.svg'])
+		expect(from('Home.md')).toEqual(['Plan', 'Garden/Plan', 'Seeds', 'Old/Garden/Plan', 'Node.js', 'logo.svg'])
+		expect(wikilinkOptions(['Plan.md'], 'Home.md', ']]', { pages: ['Plan.md'], images: [] })[0]).toEqual({ label: 'Plan', detail: '', apply: 'Plan]]' })
 	})
 
 	it('offers headings by their ids', () => {

@@ -66,20 +66,32 @@ export function parseWikilink(inside) {
  * @return {string|null}
  */
 export function resolveWikilink(target, from, index) {
-	const files = [...index.pages, ...index.images]
 	if (target === '') {
 		return from
 	}
+	const lookup = lookupOf(index)
 	if (/^\.\.?\//.test(target)) {
 		const path = resolve(from, target)
-		return path === null ? null : (files.find((file) => sameFile(file, path)) ?? null)
+		if (path === null) {
+			return null
+		}
+		for (const wanted of isPage(path) ? [path] : [path, `${path}.md`, `${path}.markdown`]) {
+			const lower = wanted.toLowerCase()
+			const hit = (lookup.get(basename(lower)) ?? []).find((file) => file.toLowerCase() === lower)
+			if (hit) {
+				return hit
+			}
+		}
+		return null
 	}
 	const name = target.replace(/^\/+/, '').toLowerCase()
-	const names = hasExtension(name) ? [name] : [name, `${name}.md`, `${name}.markdown`]
-	const matches = files.filter((file) => {
-		const lower = file.toLowerCase()
-		return names.some((n) => lower === n || lower.endsWith(`/${n}`))
-	})
+	// `Node.js` may be the page `Node.js.md`: the page's extensions are always tried.
+	const names = isPage(name) ? [name] : [name, `${name}.md`, `${name}.markdown`]
+	const matches = names.flatMap((n) => (lookup.get(basename(n)) ?? [])
+		.filter((file) => {
+			const lower = file.toLowerCase()
+			return lower === n || lower.endsWith(`/${n}`)
+		}))
 	const folder = parent(from)
 	const depth = (path) => path.split('/').length
 	matches.sort((a, b) => Number(parent(b) === folder) - Number(parent(a) === folder)
@@ -89,11 +101,30 @@ export function resolveWikilink(target, from, index) {
 	return matches[0] ?? null
 }
 
-/** Whether a file is a path, with or without the page's extension. */
-function sameFile(file, path) {
-	const lower = file.toLowerCase()
-	const wanted = path.toLowerCase()
-	return lower === wanted || lower === `${wanted}.md` || lower === `${wanted}.markdown`
+const lookups = new WeakMap()
+
+/**
+ * The index's files by their lower-case names, built once per index.
+ *
+ * @param {WikiIndex} index
+ * @return {Map<string, string[]>}
+ */
+function lookupOf(index) {
+	let lookup = lookups.get(index)
+	if (lookup === undefined) {
+		lookup = new Map()
+		for (const file of [...index.pages, ...index.images]) {
+			const key = basename(file).toLowerCase()
+			const files = lookup.get(key)
+			if (files) {
+				files.push(file)
+			} else {
+				lookup.set(key, [file])
+			}
+		}
+		lookups.set(index, lookup)
+	}
+	return lookup
 }
 
 /** Whether a target ends in a file extension (`photo.png`, `notes.md`; not `Version 1.2`). */
@@ -103,14 +134,15 @@ function hasExtension(target) {
 
 /**
  * Where a page a wikilink names but nobody wrote yet would go: beside the page linking to it,
- * or from the wiki root when the target names folders.
+ * or from the wiki root when the target names folders; null when it would leave the wiki.
  *
  * @param {string} target
  * @param {string} from
+ * @return {string|null}
  */
 export function newPagePath(target, from) {
 	const name = isPage(target) ? target : `${target}.md`
-	return resolve(from, name.includes('/') && !name.startsWith('.') ? `/${name}` : name) ?? basename(name)
+	return resolve(from, name.includes('/') && !name.startsWith('.') ? `/${name}` : name)
 }
 
 /**
@@ -154,7 +186,8 @@ export function wikilinks({ path, index }) {
 			},
 			tokenizer(src) {
 				const match = /^(!?)\[\[([^[\]\n]+)\]\]/.exec(src)
-				if (!match) {
+				// Inside a link's text, or as one (`[[x]](url)`), the brackets are the link's.
+				if (!match || this.lexer.state.inLink || src[match[0].length] === '(') {
 					return undefined
 				}
 				return { type: 'wikilink', raw: match[0], embed: match[1] === '!', link: parseWikilink(match[2]) }
@@ -170,6 +203,9 @@ export function wikilinks({ path, index }) {
 				const text = escapeHtml(wikilinkText(link))
 				if (found === null && index !== null && !(hasExtension(link.target) && !isPage(link.target))) {
 					const target = newPagePath(link.target, path)
+					if (target === null) {
+						return `<span class="moondot-wikilink">${text}</span>`
+					}
 					return `<a href="/${escapeAttribute(linkDestination(target))}" class="moondot-wikilink moondot-wikilink--new">${text}</a>`
 				}
 				const known = found ?? written

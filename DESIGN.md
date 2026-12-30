@@ -380,14 +380,20 @@ and the embeds `![[image.png]]` and `![[image.png|300]]`, in the view and the pr
   and images); other files are linked as written, from the page's folder.
 - **Rendered as ordinary links** from the wiki root (`/Projects/Plan.md#heading`), which the
   sanitiser's link rewriting turns into the app's links and WebDAV URLs, as written links are.
-  `#Heading` goes to the heading's id (one slug as the page's headings); a block reference
-  (`#^id`) goes to the page, as blocks have no ids here.
+  `#Heading` goes to the heading's id (one slug as the page's headings): of several headings
+  with that text the first, and of Obsidian's `#Part#Heading` the last part only. A block
+  reference (`#^id`) goes to the page, as blocks have no ids here. `[[x]](url)` and wikilinks
+  inside a link's text stay Markdown links.
 - **A link to no page** is shown fainter; a click opens *New Markdown file* with its name, in
   the linking page's folder (or the folder it names, when that holds pages).
 - **Embeds:** images are shown, sized by `|width` or `|widthxheight`; an embedded page
   (`![[Page]]`) is a link for now (transclusion is later).
-- **Editor:** after `[[` the pages by name complete (by path when a name is not unique), after
-  `![[` the images too, after `[[Page#` that page's headings.
+- **Editor:** after `[[` the pages complete by the shortest text that finds them again (the
+  name, else with folders, else `../Plan`), after `![[` the images too, after `[[Page#` that
+  page's headings.
+- **The index** (`GET pages`) is loaded once and kept; after a file action it is asked for
+  again while the old one serves. Names are looked up in a map built once per index. A page
+  without `[[` is shown without waiting for it.
 - **Renaming** a page does not change the wikilinks (nor the relative links) to it; that is
   *Rename-safe links* in [docs/ROADMAP.md](docs/ROADMAP.md). Links by name keep working as long
   as the name stays. Backlinks, once built, count wikilinks too.
