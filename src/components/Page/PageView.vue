@@ -78,12 +78,16 @@ function scrollToHash() {
 }
 
 /**
- * Scrolls a heading to the top; Mermaid may still grow the page, so once more after it.
+ * Scrolls a heading to the top, opening the folded callouts around it; Mermaid may still grow
+ * the page, so once more after it.
  */
 function goTo(id, push = true) {
 	const element = document.getElementById(id)
 	if (!element) {
 		return
+	}
+	for (let fold = element.closest('details'); fold; fold = fold.parentElement?.closest('details')) {
+		fold.open = true
 	}
 	element.scrollIntoView({ block: 'start' })
 	activeHeading.value = id
@@ -98,13 +102,16 @@ function toggleToc() {
 	localStorage.setItem('moondot:toc', tocShown.value ? 'shown' : 'hidden')
 }
 
-/** The heading being read: the last h1 to h3 whose top is above the view's upper part. */
+/**
+ * The heading being read: the last h1 to h3 whose top is above the view's upper part; headings
+ * in closed callouts are not shown, so not counted.
+ */
 function onScroll() {
 	const top = (scroller?.getBoundingClientRect?.().top ?? 0) + 60
 	let current = ''
 	for (const heading of toc.value) {
 		const element = document.getElementById(heading.id)
-		if (element && element.getBoundingClientRect().top <= top) {
+		if (element && element.getClientRects().length > 0 && element.getBoundingClientRect().top <= top) {
 			current = heading.id
 		}
 	}
@@ -124,6 +131,8 @@ function findScroller(element) {
 onMounted(() => {
 	scroller = findScroller(body.value)
 	scroller.addEventListener('scroll', onScroll, { passive: true })
+	// A callout folded or unfolded shows or hides its headings ("toggle" does not bubble).
+	body.value?.addEventListener('toggle', onScroll, true)
 })
 onBeforeUnmount(() => scroller?.removeEventListener('scroll', onScroll))
 watch(() => props.path, load, { immediate: true })

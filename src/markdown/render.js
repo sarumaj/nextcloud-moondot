@@ -6,6 +6,7 @@ import { Marked } from 'marked'
 import markedFootnote from 'marked-footnote'
 import { bodyOf } from '../frontmatter/split.js'
 import { isPage, resolve } from '../paths.js'
+import { callouts } from './callouts.js'
 import { createSlugger } from './slug.js'
 
 /** Tags a page may not bring into the app's page. */
@@ -27,6 +28,8 @@ const EXTERNAL = /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i
  * - GFM (tables, task lists, strikethrough, autolinks) and footnotes (`[^1]`), no line
  *   breaks on single newlines;
  * - headings get ids from one slugger, also returned for the table of contents;
+ * - Obsidian's callouts (`> [!type]+ Title`) become `.moondot-callout` boxes, foldable ones
+ *   `<details>`; other blockquotes stay quotes;
  * - ```mermaid fences become placeholders (`.moondot-mermaid[data-source]`, URI-encoded) and other fences
  *   `<pre><code class="language-x">`, highlighted later (highlight.js is loaded on demand);
  * - relative images become WebDAV URLs of the wiki's files; relative links to pages get
@@ -49,6 +52,7 @@ export function renderMarkdown(text, { path, fileUrl, pageUrl, footnotes = 'Foot
 	const headings = []
 	const marked = new Marked({ gfm: true, breaks: false })
 	marked.use(markedFootnote({ description: footnotes }))
+	marked.use(callouts())
 	marked.use({
 		renderer: {
 			heading({ tokens, depth }) {

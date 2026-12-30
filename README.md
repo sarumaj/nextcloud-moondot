@@ -14,8 +14,8 @@ edit them in Obsidian or any other editor, and share them like any other file.
   and next page, a table of contents, and a link for every page and heading. The browser's back
   button works. Long names are cut short, so they never push the navigation sideways.
 - **Pages:** GitHub Flavored Markdown with tables, task lists, footnotes, highlighted code,
-  Mermaid diagrams, images from the wiki and links between pages, in Nextcloud's light or dark
-  theme.
+  Mermaid diagrams, Obsidian's callouts (also foldable), images from the wiki and links between
+  pages, in Nextcloud's light or dark theme.
 - **Editor:** CodeMirror with full Markdown highlighting and five layouts: editor, preview, side
   by side, or the editor above or below the preview. Your layout is remembered, and on a phone
   one pane shows at a time. It has a formatting bar and link completion for pages and headings.

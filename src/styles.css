@@ -134,6 +134,136 @@
 	color: var(--color-error-text);
 }
 
+/* Callouts (Obsidian's types and colours; the icons are Material Design Icons). */
+.moondot-callout {
+	--moondot-callout-color: 8, 109, 221;
+	margin: 0 0 1em;
+	padding: 8px 16px;
+	border-inline-start: 4px solid rgb(var(--moondot-callout-color));
+	border-radius: var(--border-radius, 4px);
+	background: rgba(var(--moondot-callout-color), 0.1);
+}
+
+.moondot-callout__title {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	font-weight: 600;
+	color: color-mix(in srgb, rgb(var(--moondot-callout-color)) 50%, var(--color-main-text));
+}
+
+.moondot-callout__title::before {
+	flex: none;
+	width: 18px;
+	height: 18px;
+	background: currentColor;
+	content: "";
+	mask: var(--moondot-callout-icon) center / contain no-repeat;
+}
+
+.moondot-callout__label {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+summary.moondot-callout__title {
+	cursor: pointer;
+	list-style: none;
+}
+
+summary.moondot-callout__title::-webkit-details-marker {
+	display: none;
+}
+
+/* The fold's chevron, after the title; it turns down when open. */
+summary.moondot-callout__title::after {
+	flex: none;
+	width: 18px;
+	height: 18px;
+	margin-inline-start: auto;
+	background: currentColor;
+	content: "";
+	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z'/%3E%3C/svg%3E") center / contain no-repeat;
+	transition: transform 0.15s;
+}
+
+details.moondot-callout[open] > summary.moondot-callout__title::after {
+	transform: rotate(90deg);
+}
+
+.moondot-callout__content {
+	margin-top: 8px;
+}
+
+.moondot-callout__content > :last-child {
+	margin-bottom: 0;
+}
+
+.moondot-callout--note {
+	--moondot-callout-color: 8, 109, 221;
+	--moondot-callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M20.71,7.04C21.1,6.65 21.1,6 20.71,5.63L18.37,3.29C18,2.9 17.35,2.9 16.96,3.29L15.12,5.12L18.87,8.87M3,17.25V21H6.75L17.81,9.93L14.06,6.18L3,17.25Z'/%3E%3C/svg%3E");
+}
+
+.moondot-callout--abstract {
+	--moondot-callout-color: 0, 191, 188;
+	--moondot-callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M19,3H14.82C14.25,1.44 12.53,0.64 11,1.2C10.14,1.5 9.5,2.16 9.18,3H5A2,2 0 0,0 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V5A2,2 0 0,0 19,3M12,3A1,1 0 0,1 13,4A1,1 0 0,1 12,5A1,1 0 0,1 11,4A1,1 0 0,1 12,3M7,7H17V5H19V19H5V5H7V7M17,11H7V9H17V11M15,15H7V13H15V15Z'/%3E%3C/svg%3E");
+}
+
+.moondot-callout--info {
+	--moondot-callout-color: 8, 109, 221;
+	--moondot-callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M11,9H13V7H11M12,20C7.59,20 4,16.41 4,12C4,7.59 7.59,4 12,4C16.41,4 20,7.59 20,12C20,16.41 16.41,20 12,20M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M11,17H13V11H11V17Z'/%3E%3C/svg%3E");
+}
+
+.moondot-callout--todo {
+	--moondot-callout-color: 8, 109, 221;
+	--moondot-callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2C6.5 2 2 6.5 2 12S6.5 22 12 22 22 17.5 22 12 17.5 2 12 2M12 20C7.59 20 4 16.41 4 12S7.59 4 12 4 20 7.59 20 12 16.41 20 12 20M16.59 7.58L10 14.17L7.41 11.59L6 13L10 17L18 9L16.59 7.58Z'/%3E%3C/svg%3E");
+}
+
+.moondot-callout--tip {
+	--moondot-callout-color: 0, 191, 188;
+	--moondot-callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M17.66 11.2C17.43 10.9 17.15 10.64 16.89 10.38C16.22 9.78 15.46 9.35 14.82 8.72C13.33 7.26 13 4.85 13.95 3C13 3.23 12.17 3.75 11.46 4.32C8.87 6.4 7.85 10.07 9.07 13.22C9.11 13.32 9.15 13.42 9.15 13.55C9.15 13.77 9 13.97 8.8 14.05C8.57 14.15 8.33 14.09 8.14 13.93C8.08 13.88 8.04 13.83 8 13.76C6.87 12.33 6.69 10.28 7.45 8.64C5.78 10 4.87 12.3 5 14.47C5.06 14.97 5.12 15.47 5.29 15.97C5.43 16.57 5.7 17.17 6 17.7C7.08 19.43 8.95 20.67 10.96 20.92C13.1 21.19 15.39 20.8 17.03 19.32C18.86 17.66 19.5 15 18.56 12.72L18.43 12.46C18.22 12 17.66 11.2 17.66 11.2M14.5 17.5C14.22 17.74 13.76 18 13.4 18.1C12.28 18.5 11.16 17.94 10.5 17.28C11.69 17 12.4 16.12 12.61 15.23C12.78 14.43 12.46 13.77 12.33 13C12.21 12.26 12.23 11.63 12.5 10.94C12.69 11.32 12.89 11.7 13.13 12C13.9 13 15.11 13.44 15.37 14.8C15.41 14.94 15.43 15.08 15.43 15.23C15.46 16.05 15.1 16.95 14.5 17.5H14.5Z'/%3E%3C/svg%3E");
+}
+
+.moondot-callout--success {
+	--moondot-callout-color: 8, 185, 78;
+	--moondot-callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M21,7L9,19L3.5,13.5L4.91,12.09L9,16.17L19.59,5.59L21,7Z'/%3E%3C/svg%3E");
+}
+
+.moondot-callout--question {
+	--moondot-callout-color: 236, 117, 0;
+	--moondot-callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M11,18H13V16H11V18M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,20C7.59,20 4,16.41 4,12C4,7.59 7.59,4 12,4C16.41,4 20,7.59 20,12C20,16.41 16.41,20 12,20M12,6A4,4 0 0,0 8,10H10A2,2 0 0,1 12,8A2,2 0 0,1 14,10C14,12 11,11.75 11,15H13C13,12.75 16,12.5 16,10A4,4 0 0,0 12,6Z'/%3E%3C/svg%3E");
+}
+
+.moondot-callout--warning {
+	--moondot-callout-color: 236, 117, 0;
+	--moondot-callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12,2L1,21H23M12,6L19.53,19H4.47M11,10V14H13V10M11,16V18H13V16'/%3E%3C/svg%3E");
+}
+
+.moondot-callout--failure {
+	--moondot-callout-color: 233, 49, 71;
+	--moondot-callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z'/%3E%3C/svg%3E");
+}
+
+.moondot-callout--danger {
+	--moondot-callout-color: 233, 49, 71;
+	--moondot-callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M11 15H6L13 1V9H18L11 23V15Z'/%3E%3C/svg%3E");
+}
+
+.moondot-callout--bug {
+	--moondot-callout-color: 233, 49, 71;
+	--moondot-callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M14,12H10V10H14M14,16H10V14H14M20,8H17.19C16.74,7.22 16.12,6.55 15.37,6.04L17,4.41L15.59,3L13.42,5.17C12.96,5.06 12.5,5 12,5C11.5,5 11.04,5.06 10.59,5.17L8.41,3L7,4.41L8.62,6.04C7.88,6.55 7.26,7.22 6.81,8H4V10H6.09C6.04,10.33 6,10.66 6,11V12H4V14H6V15C6,15.34 6.04,15.67 6.09,16H4V18H6.81C7.85,19.79 9.78,21 12,21C14.22,21 16.15,19.79 17.19,18H20V16H17.91C17.96,15.67 18,15.34 18,15V14H20V12H18V11C18,10.66 17.96,10.33 17.91,10H20V8Z'/%3E%3C/svg%3E");
+}
+
+.moondot-callout--example {
+	--moondot-callout-color: 120, 82, 238;
+	--moondot-callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7,5H21V7H7V5M7,13V11H21V13H7M4,4.5A1.5,1.5 0 0,1 5.5,6A1.5,1.5 0 0,1 4,7.5A1.5,1.5 0 0,1 2.5,6A1.5,1.5 0 0,1 4,4.5M4,10.5A1.5,1.5 0 0,1 5.5,12A1.5,1.5 0 0,1 4,13.5A1.5,1.5 0 0,1 2.5,12A1.5,1.5 0 0,1 4,10.5M7,19V17H21V19H7M4,16.5A1.5,1.5 0 0,1 5.5,18A1.5,1.5 0 0,1 4,19.5A1.5,1.5 0 0,1 2.5,18A1.5,1.5 0 0,1 4,16.5Z'/%3E%3C/svg%3E");
+}
+
+.moondot-callout--quote {
+	--moondot-callout-color: 158, 158, 158;
+	--moondot-callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M14,17H17L19,13V7H13V13H16M6,17H9L11,13V7H5V13H8L6,17Z'/%3E%3C/svg%3E");
+}
+
 /* highlight.js, in the theme's colours (the editor's highlighting uses the same ones). */
 .hljs-comment,
 .hljs-quote { color: var(--moondot-hl-comment); font-style: italic; }
@@ -296,6 +426,7 @@
 
 	.moondot-markdown pre,
 	.moondot-markdown blockquote,
+	.moondot-markdown .moondot-callout,
 	.moondot-markdown tr,
 	.moondot-markdown img,
 	.moondot-markdown .moondot-mermaid {
