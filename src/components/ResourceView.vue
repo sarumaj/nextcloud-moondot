@@ -26,9 +26,11 @@ const copyError = ref(false)
 // The Markdown view's folders list pages and folders only: there the file is looked up in a
 // listing of every file of its folder.
 const listing = ref(null)
+const listingError = ref('')
+let generation = 0
 const entries = computed(() => (store.view === 'all' ? store.folders[parent(props.path)]?.entries : listing.value))
 const entry = computed(() => entries.value?.find((e) => e.path === props.path))
-const missing = computed(() => !!entries.value && !entry.value
+const missing = computed(() => !listingError.value && !!entries.value && !entry.value
 	&& (store.view !== 'all' || !store.folders[parent(props.path)].loading))
 const kinds = {
 	markdown: () => t('Markdown document'),
@@ -45,14 +47,18 @@ watch([() => props.path, () => store.view], async ([path]) => {
 	store.currentFolder = parent(path)
 	loadFolder(parent(path))
 	listing.value = null
+	listingError.value = ''
+	const current = ++generation
 	if (store.view !== 'all') {
 		try {
 			const { entries } = await api.tree(parent(path), true)
-			if (path === props.path) {
+			if (current === generation) {
 				listing.value = entries
 			}
-		} catch {
-			listing.value = []
+		} catch (e) {
+			if (current === generation) {
+				listingError.value = e.message
+			}
 		}
 	}
 }, { immediate: true })
@@ -76,7 +82,8 @@ async function copy() {
 		<header class="resource-view__toolbar">
 			<WikiBreadcrumbs :path="path" />
 		</header>
-		<NcEmptyContent v-if="missing" :name="t('This file was not found.')" />
+		<NcEmptyContent v-if="listingError" :name="listingError" />
+		<NcEmptyContent v-else-if="missing" :name="t('This file was not found.')" />
 		<div v-else class="resource-view__body">
 			<NcIconSvgWrapper :path="kindIcons[entry?.kind] ?? kindIcons.file" :size="64" />
 			<h1 class="resource-view__name">

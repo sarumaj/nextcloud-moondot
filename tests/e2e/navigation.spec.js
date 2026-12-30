@@ -78,7 +78,10 @@ test('a page: GFM, code, a diagram, an image, contents, previous and next', asyn
 	// An SVG: WebDAV serves it as text/plain, the page shows it from a Blob.
 	await image.scrollIntoViewIfNeeded() // loading="lazy"
 	await expect.poll(() => image.evaluate((img) => img.complete && img.naturalWidth)).toBeGreaterThan(0)
-	await expect(page.locator('.toc__link')).toHaveText(['Home', 'Lists', 'Code', 'Diagram', 'Table'])
+	// "# Home" opens the page: shown once, as the title (which keeps its id), not in the contents.
+	await expect(page.locator('.page-view h1')).toHaveText(['Home'])
+	await expect(page.locator('.page-view__title')).toHaveAttribute('id', 'home')
+	await expect(page.locator('.toc__link')).toHaveText(['Lists', 'Code', 'Diagram', 'Table'])
 	await page.locator('.toc__link', { hasText: 'Table' }).click()
 	await expect(page).toHaveURL(/#table$/)
 	await expect(page.locator('.prev-next__link')).toHaveCount(1)
