@@ -146,6 +146,11 @@ describe('wikilinks in a page', () => {
 		expect(div.querySelector('span.moondot-wikilink').textContent).toBe('../../../Out')
 	})
 
+	it('work in callout titles', () => {
+		const a = render('> [!tip] See [[Plan]]\n> Body').querySelector('.moondot-callout__title a')
+		expect(a.dataset.page).toBe('Projects/Garden/Plan.md')
+	})
+
 	it('work in tables with an escaped bar', () => {
 		const a = render('| a |\n| - |\n| [[Plan\\|the plan]] |').querySelector('td a')
 		expect(a.textContent).toBe('the plan')
