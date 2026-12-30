@@ -49,7 +49,7 @@ class PagesProviderTest extends FilesTestCase {
 		return new PagesProvider($roots, new SearchService($factory), $this->l10n(), $urls);
 	}
 
-	private function query(string $term, int $limit = 5, ?int $cursor = null): ISearchQuery {
+	private function query(string $term, int $limit = 5, ?string $cursor = null): ISearchQuery {
 		$query = $this->createStub(ISearchQuery::class);
 		$query->method('getTerm')->willReturn($term);
 		$query->method('getLimit')->willReturn($limit);
@@ -76,12 +76,17 @@ class PagesProviderTest extends FilesTestCase {
 	}
 
 	public function testPages(): void {
-		$first = $this->provider()->search($this->user(), $this->query('garden', 2))->jsonSerialize();
+		$first = $this->provider()->search($this->user(), $this->query('garden', 1))->jsonSerialize();
 		$this->assertTrue($first['isPaginated']);
-		$this->assertSame(2, $first['cursor']);
-		$second = $this->provider()->search($this->user(), $this->query('garden', 2, 2))->jsonSerialize();
+		$this->assertSame('0:Garden.md', $first['cursor']);
+		// A page added meanwhile before the cursor does not shift the next page.
+		$this->addFile(self::W . '/A garden.md', '');
+		$second = $this->provider()->search($this->user(), $this->query('garden', 5, $first['cursor']))->jsonSerialize();
 		$this->assertFalse($second['isPaginated']);
-		$this->assertCount(1, $second['entries']);
+		$this->assertSame(['Plan', 'My recipes'], array_map(static fn ($e) => $e->jsonSerialize()['title'], $second['entries']));
+		$none = $this->provider()->search($this->user(), $this->query('garden', 0))->jsonSerialize();
+		$this->assertSame([], $none['entries']);
+		$this->assertFalse($none['isPaginated']);
 	}
 
 	public function testNothingWithoutAWikiRoot(): void {
@@ -92,5 +97,14 @@ class PagesProviderTest extends FilesTestCase {
 	public function testOrder(): void {
 		$this->assertSame(-1, $this->provider()->getOrder('moondot.page.index', []));
 		$this->assertSame(25, $this->provider()->getOrder('files.view.index', []));
+	}
+
+	public function testPlainSubline(): void {
+		$this->assertSame(
+			'Home Welcome to the wiki. See Garden plan and Recipes. Lists Water the plants Buy seeds code',
+			PagesProvider::plain("# Home\n\nWelcome to the **wiki**. See [Garden plan](Projects/Garden/Plan.md) and [Recipes](Notes/Recipes.md).\n\n## Lists\n\n- [ ] Water the plants\n- [x] Buy seeds\n\n> `code`"),
+		);
+		$this->assertSame('2 * 3 and emphasis', PagesProvider::plain('2 * 3 and *emphasis*'));
+		$this->assertSame('Plan and snake_case__name and em', PagesProvider::plain('[Plan](notes/Plan_(old).md) and snake_case__name and _em_'));
 	}
 }

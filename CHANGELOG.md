@@ -60,6 +60,8 @@
 - **l10n:** formal German (*Deutsch (Sie)*, `de_DE`) next to the informal one; Nextcloud picks
   it by the user's language setting.
 - **app store:** the name, summary and description in German and Polish too.
+- **search:** Nextcloud's unified search (the header's search, Ctrl+K) finds the wiki's pages
+  by name, tag, alias and content; a result opens the page in the app.
 
 ### Fixed
 

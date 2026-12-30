@@ -52,23 +52,70 @@ class PagesProvider implements IProvider {
 		} catch (WikiException) {
 			return SearchResult::complete($this->getName(), []);
 		}
+		$limit = $query->getLimit();
+		if ($limit <= 0) {
+			return SearchResult::complete($this->getName(), []);
+		}
 		$results = $this->search->search($wiki, $user->getUID(), $query->getTerm())['results'];
-		$offset = max(0, (int)$query->getCursor());
-		$page = array_slice($results, $offset, $query->getLimit());
+		// The cursor names the last result shown (its rank and path), not an offset: the next
+		// page goes on after it in the same order, even when the results changed meanwhile.
+		$cursor = $query->getCursor();
+		if (is_string($cursor) && preg_match('/^([0-2]):(.+)$/s', $cursor, $last) === 1) {
+			$results = array_values(array_filter($results, static fn (array $r) => self::after($r, (int)$last[1], $last[2])));
+		}
+		$page = array_slice($results, 0, $limit);
 		$app = $this->urls->linkToRoute(Application::APP_ID . '.page.index');
 		$icon = $this->urls->imagePath(Application::APP_ID, 'app-dark.svg');
 		$entries = array_map(function (array $result) use ($app, $icon): SearchResultEntry {
 			$folder = dirname($result['path']);
 			$subline = match (true) {
-				$result['snippet'] !== null => $result['snippet']['before'] . $result['snippet']['match'] . $result['snippet']['after'],
+				$result['snippet'] !== null => self::plain($result['snippet']['before'] . $result['snippet']['match'] . $result['snippet']['after']),
 				$result['tags'] !== [] => '#' . implode(' #', $result['tags']),
 				default => $folder === '.' ? '' : $folder,
 			};
 			$url = $app . 'p/' . implode('/', array_map('rawurlencode', explode('/', $result['path'])));
 			return new SearchResultEntry('', preg_replace('/\.(md|markdown)$/i', '', $result['name']) ?? $result['name'], trim($subline), $this->urls->getAbsoluteURL($url), $icon);
 		}, $page);
-		return count($results) > $offset + count($page)
-			? SearchResult::paginated($this->getName(), $entries, $offset + count($page))
-			: SearchResult::complete($this->getName(), $entries);
+		if (count($results) <= count($page)) {
+			return SearchResult::complete($this->getName(), $entries);
+		}
+		$end = $page[count($page) - 1];
+		return SearchResult::paginated($this->getName(), $entries, self::rank($end) . ':' . $end['path']);
+	}
+
+	/** Names first, then tags and aliases, then contents: SearchService's order. */
+	private static function rank(array $result): int {
+		return match ($result['match']) {
+			'name' => 0,
+			'tag', 'alias' => 1,
+			default => 2,
+		};
+	}
+
+	/** Whether a result comes after the one of this rank and path (paths in natural order). */
+	private static function after(array $result, int $rank, string $path): bool {
+		$own = self::rank($result);
+		return $own > $rank || ($own === $rank && strnatcasecmp($result['path'], $path) > 0);
+	}
+
+	/**
+	 * Markdown as one line of text for a result's subline: links and images as their text,
+	 * without heading marks, emphasis, code marks, list and task markers or quotes.
+	 */
+	public static function plain(string $markdown): string {
+		$text = preg_replace([
+			// [text](url) and ![alt](src), a destination with one level of parentheses
+			'/!?\[([^\]]*)\]\((?:[^()\s]|\([^()\s]*\))*(?:\s+"[^"]*")?\)/u',
+			// heading marks, quotes, list and task markers at a line's start
+			'/^\s{0,3}(?:#{1,6}\s+|>\s?|[-*+]\s+(?:\[[ xX]\]\s+)?|\d+[.)]\s+)/mu',
+			// paired emphasis and strikethrough (an underscore only outside words)
+			'/(\*\*|~~)(?=\S)(.+?)(?<=\S)\1/u',
+			'/(?<!\w)__(?=\S)(.+?)(?<=\S)__(?!\w)/u',
+			'/(?<![\w*])\*(?=[^\s*])(.+?)(?<=[^\s*])\*(?![\w*])/u',
+			'/(?<!\w)_(?=[^\s_])(.+?)(?<=[^\s_])_(?!\w)/u',
+			'/`+/u',
+			'/\s+/u',
+		], ['$1', '', '$2', '$1', '$1', '$1', '', ' '], $markdown);
+		return trim($text ?? $markdown);
 	}
 }
