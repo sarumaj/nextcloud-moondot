@@ -205,19 +205,21 @@ export function tableOfContents(headings) {
 
 /**
  * The rendered page without its first heading when that is an h1 saying the page's title (the
- * file name), which the view shows above the content already: a page that starts with
- * `# Its name` would show the name twice.
+ * file name) in plain text, which the view shows above the content already: a page that starts
+ * with `# Its name` would show the name twice. The dropped heading's id is returned, for the
+ * title to carry, so that links to it still lead somewhere. A heading with markup (a link,
+ * emphasis, code) is kept.
  *
  * @param {{html: string, headings: Heading[]}} rendered
  * @param {string} title
- * @return {{html: string, headings: Heading[]}}
+ * @return {{html: string, headings: Heading[], titleId?: string}}
  */
 export function withoutTitleHeading(rendered, title) {
 	const first = rendered.headings[0]
 	const normal = (text) => text.trim().replace(/\s+/g, ' ').toLowerCase()
-	const leading = /^\s*<h1\b[^>]*>[\s\S]*?<\/h1>\s*/
+	const leading = /^\s*<h1\b[^>]*>([^<]*)<\/h1>\s*/
 	if (!first || first.level !== 1 || normal(first.text) !== normal(title) || !leading.test(rendered.html)) {
 		return rendered
 	}
-	return { html: rendered.html.replace(leading, ''), headings: rendered.headings.slice(1) }
+	return { html: rendered.html.replace(leading, ''), headings: rendered.headings.slice(1), titleId: first.id }
 }
