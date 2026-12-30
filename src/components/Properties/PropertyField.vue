@@ -130,7 +130,7 @@ const multiline = computed(() => typeof props.property.value === 'string' && pro
 					class="property__chip-remove"
 					:aria-label="t('Remove {item}', { item })"
 					@click="removeItem(index)">
-					<NcIconSvgWrapper :path="mdiClose" :size="14" />
+					<NcIconSvgWrapper :path="mdiClose" :size="14" inline />
 				</button>
 			</li>
 		</ul>
@@ -214,11 +214,11 @@ const multiline = computed(() => typeof props.property.value === 'string' && pro
 	align-items: center;
 	gap: 2px;
 	max-width: 100%;
-	min-height: 24px;
+	min-height: 28px;
 	margin: 0;
 	padding: 0 8px;
 	border: none;
-	border-radius: var(--border-radius-pill, 12px);
+	border-radius: var(--border-radius-pill, 14px);
 	background: var(--color-background-dark);
 	color: var(--color-main-text);
 	font-size: 0.95em;
@@ -238,10 +238,15 @@ const multiline = computed(() => typeof props.property.value === 'string' && pro
 
 .property__chip-remove {
 	display: inline-flex;
-	min-width: 0;
-	min-height: 0;
-	margin: 0;
-	padding: 2px;
+	flex: 0 0 auto;
+	align-items: center;
+	justify-content: center;
+	width: 22px;
+	min-width: 22px;
+	height: 22px;
+	min-height: 22px;
+	margin: 0 -4px 0 0;
+	padding: 0;
 	border: none;
 	border-radius: 50%;
 	background: none;

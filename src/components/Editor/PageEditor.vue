@@ -637,10 +637,25 @@ function onFiles(files, pos) {
 		flex-wrap: wrap;
 	}
 
+	/* One row on a phone: the status gives way (cut with an ellipsis), never Save. */
 	.page-editor__actions {
 		flex: 1 1 100%;
-		flex-wrap: wrap;
 		justify-content: flex-end;
+		min-width: 0;
+		/* Its own row under the breadcrumbs: the room the navigation's toggle keeps is free. */
+		margin-inline-start: calc(-1 * (var(--default-clickable-area, 34px) + 4px));
+	}
+
+	.page-editor__actions > :not(.page-editor__status) {
+		flex-shrink: 0;
+	}
+
+	.page-editor__status {
+		flex: 0 1 auto;
+		min-width: 0;
+		overflow: hidden;
+		padding: 0 4px;
+		text-overflow: ellipsis;
 	}
 
 	.page-editor__preview {

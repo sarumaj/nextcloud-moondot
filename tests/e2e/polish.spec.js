@@ -80,13 +80,20 @@ test('print: the page alone, over several sheets', async ({ page }) => {
 	await page.emulateMedia({ media: 'screen' })
 })
 
-test('German and Polish', async ({ page }) => {
+test('German (du and Sie) and Polish', async ({ page }) => {
 	try {
 		await setLanguage(page, 'de')
 		await page.goto(view('Home.md'))
 		await expect(page.locator('.page-view__edit')).toHaveText('Bearbeiten')
 		await expect(page.getByRole('button', { name: 'Wiki-Stammordner ändern' })).toBeVisible()
 		await shot(page, 'german')
+		const sayFormal = () => page.evaluate(() => window.t('moondot', 'You have unsaved changes. Do you want to discard them?'))
+		expect(await sayFormal()).toBe('Du hast ungespeicherte Änderungen. Möchtest du sie verwerfen?')
+		// Deutsch (Sie): the same texts, but Sie.
+		await setLanguage(page, 'de_DE')
+		await page.reload()
+		await expect(page.locator('.page-view__edit')).toHaveText('Bearbeiten')
+		expect(await sayFormal()).toBe('Sie haben ungespeicherte Änderungen. Möchten Sie sie verwerfen?')
 		await setLanguage(page, 'pl')
 		await page.reload()
 		await expect(page.locator('.page-view__edit')).toHaveText('Edytuj')
@@ -108,6 +115,9 @@ test.describe('a phone', () => {
 		await page.locator('.page-view__edit').click()
 		await expect(page.locator('.cm-content')).toBeVisible()
 		expect(await fits()).toBe(true)
+		// Save stays in the row of Cancel.
+		const top = async (name) => (await page.getByRole('button', { name, exact: true }).boundingBox()).y
+		expect(Math.abs(await top('Save') - await top('Cancel'))).toBeLessThan(4)
 		await shot(page, 'phone-editor')
 		await page.getByRole('button', { name: 'Cancel' }).click()
 
