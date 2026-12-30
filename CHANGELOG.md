@@ -57,9 +57,20 @@
 - **release:** each release as `moondot-X.Y.Z.tar.gz` (with the built frontend) on the
   repository's releases, signed and on the Nextcloud app store once its key and token are set;
   the README with screenshots.
+- **l10n:** formal German (*Deutsch (Sie)*, `de_DE`) next to the informal one; Nextcloud picks
+  it by the user's language setting.
+- **app store:** the name, summary and description in German and Polish too.
 
 ### Fixed
 
+- **properties:** the × of a tag or list item is a small round button inside its chip again,
+  not a large one that made the chip twice as tall.
+- **editor:** on a phone, Save and Cancel stay whole in one row with the layout switch; a long
+  status text gives way instead.
+- **view:** a page that starts with an h1 saying its name no longer shows the name twice (and
+  not twice in the table of contents).
+- **view:** a file other than a page, opened by a link in the Markdown view, is shown with its
+  download instead of "This file was not found."
 - **files:** renaming, moving or deleting the page open in the editor no longer fails with "is
   locked" now and then: Nextcloud locks the file while the view that replaces the editor reads
   it, so a write refused as locked is tried again (after 0.25, 0.75 and 1.5 s).

@@ -17,7 +17,7 @@ import { api, davUrl } from '../../api.js'
 import { parseProperties, propertyTypes } from '../../frontmatter/properties.js'
 import { splitFrontmatter } from '../../frontmatter/split.js'
 import { t } from '../../l10n.js'
-import { renderMarkdown, tableOfContents } from '../../markdown/render.js'
+import { renderMarkdown, tableOfContents, withoutTitleHeading } from '../../markdown/render.js'
 import { basename, pageTitle } from '../../paths.js'
 import { pageHref, routeTo } from '../../router.js'
 import { store } from '../../store.js'
@@ -38,12 +38,12 @@ const body = ref(null)
 let scroller = null
 
 const rendered = computed(() => page.value
-	? renderMarkdown(page.value.content, {
+	? withoutTitleHeading(renderMarkdown(page.value.content, {
 			path: props.path,
 			fileUrl: (p) => davUrl(store.settings.root, p),
 			pageUrl: pageHref,
 			footnotes: t('Footnotes'),
-		})
+		}), pageTitle(basename(props.path)))
 	: { html: '', headings: [] })
 const toc = computed(() => tableOfContents(rendered.value.headings))
 
