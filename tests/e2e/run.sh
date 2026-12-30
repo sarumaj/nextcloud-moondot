@@ -29,7 +29,9 @@ cleanup() {
 trap cleanup EXIT
 
 docker network create "$name" > /dev/null
-docker run -d --name "$name-nc" --network "$name" --network-alias nc \
+# As www-data from the start: the image's entrypoint then installs Nextcloud without su, which
+# fails in some nested or rootless container runtimes ("su: Authentication failure").
+docker run -d --name "$name-nc" --network "$name" --network-alias nc --user www-data \
   -e SQLITE_DATABASE=nc -e NEXTCLOUD_ADMIN_USER=admin -e NEXTCLOUD_ADMIN_PASSWORD="$password" \
   -e NEXTCLOUD_TRUSTED_DOMAINS=nc "docker.io/library/nextcloud:$version-apache" > /dev/null
 
@@ -44,7 +46,7 @@ occ status --output=json | grep -q '"installed":true' || { docker logs "$name-nc
 
 docker cp app/moondot "$name-nc:/var/www/html/custom_apps/moondot"
 docker cp tests/e2e/fixtures/Wiki "$name-nc:/var/www/html/data/admin/files/Wiki"
-docker exec "$name-nc" chown -R www-data:www-data /var/www/html/custom_apps/moondot /var/www/html/data/admin/files/Wiki
+docker exec -u root "$name-nc" chown -R www-data:www-data /var/www/html/custom_apps/moondot /var/www/html/data/admin/files/Wiki
 occ app:disable firstrunwizard > /dev/null 2>&1 || true
 occ app:enable moondot
 occ files:scan admin > /dev/null

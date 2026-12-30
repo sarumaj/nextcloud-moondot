@@ -10,6 +10,7 @@ namespace OCA\Moondot\Tests;
 use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\Files\IRootFolder;
+use OCP\Files\IUserFolder;
 use OCP\Files\Node;
 use OCP\Files\NotFoundException;
 use OCP\Files\NotPermittedException;
@@ -59,14 +60,22 @@ abstract class FilesTestCase extends TestCase {
 
 	protected function rootFolder(): IRootFolder {
 		$root = $this->createStub(IRootFolder::class);
-		$root->method('getUserFolder')->willReturnCallback(fn (string $uid) => $this->node('/' . $uid . '/files'));
+		// Nextcloud after 35 declares getUserFolder(): IUserFolder (a Folder); 35 and older
+		// return a plain Folder and have no IUserFolder.
+		$class = interface_exists(IUserFolder::class) ? IUserFolder::class : Folder::class;
+		$root->method('getUserFolder')->willReturnCallback(fn (string $uid) => $this->node('/' . $uid . '/files', $class));
 		return $root;
 	}
 
-	/** The node at an absolute path (it must exist). */
-	protected function node(string $path): Node {
+	/**
+	 * The node at an absolute path (it must exist); a folder as $folderClass (Folder or an
+	 * interface extending it).
+	 *
+	 * @param class-string<Folder> $folderClass
+	 */
+	protected function node(string $path, string $folderClass = Folder::class): Node {
 		$info = $this->files[$path] ?? throw new NotFoundException($path);
-		$node = $info['type'] === 'folder' ? $this->createStub(Folder::class) : $this->createStub(File::class);
+		$node = $info['type'] === 'folder' ? $this->createStub($folderClass) : $this->createStub(File::class);
 		$name = basename($path);
 		$node->method('getPath')->willReturn($path);
 		$node->method('getName')->willReturn($name);
