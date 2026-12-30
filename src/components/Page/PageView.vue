@@ -161,7 +161,7 @@ defineExpose({ page, reload: load })
 			<NcEmptyContent v-else-if="error" :name="error" />
 			<div v-else-if="page" class="page-view__layout" :class="{ 'page-view__layout--toc': tocShown && toc.length }">
 				<div class="page-view__main">
-					<h1 class="page-view__title">
+					<h1 :id="rendered.titleId" class="page-view__title">
 						{{ pageTitle(basename(path)) }}
 					</h1>
 					<PropertiesPanel

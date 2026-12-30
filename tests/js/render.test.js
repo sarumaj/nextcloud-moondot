@@ -106,6 +106,11 @@ describe('withoutTitleHeading', () => {
 		expect(result.html).not.toContain('<h1')
 		expect(result.html).toContain('Text.')
 		expect(result.headings.map((h) => h.text)).toEqual(['Part'])
+		expect(result.titleId).toBe(render('# Big  page\n').headings[0].id)
+	})
+
+	it('keeps an h1 with markup, such as a link', () => {
+		expect(withoutTitleHeading(render('# [Home](https://example.com)\n'), 'Home').html).toContain('<h1')
 	})
 
 	it('keeps an h1 that says something else, or that is not the first block', () => {
