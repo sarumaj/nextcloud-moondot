@@ -210,6 +210,7 @@ OC.L10N.register(
 		"Uploading {name} …": "Wysyłanie {name} …",
 		"Uploading…": "Wysyłanie…",
 		"Wiki": "Wiki",
+		"Wiki pages": "Strony wiki",
 		"Wiki root": "Folder główny wiki",
 		"Write the page in Markdown": "Napisz stronę w Markdown",
 		"YAML": "YAML",

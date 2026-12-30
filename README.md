@@ -28,6 +28,7 @@ edit them in Obsidian or any other editor, and share them like any other file.
   comments and order.
 - **Search** in names, tags (`#tag`), aliases and contents, with the match highlighted and your
   recent searches.
+  Nextcloud's search in the header (Ctrl+K) finds the pages too.
 - **Files:** create, upload (files and folders), rename, move (also by drag and drop),
   duplicate, download and delete into the trash bin. Every action follows your permissions in
   Nextcloud.

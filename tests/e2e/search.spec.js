@@ -111,3 +111,26 @@ test('a result left unopened by the editor\'s question keeps the search', async 
 	await page.locator('.cm-content').click()
 	await page.keyboard.press('Control+z')
 })
+
+test("Nextcloud's unified search finds the wiki's pages and opens them in the app", async ({ page }) => {
+	const response = await page.request.get('/ocs/v2.php/search/providers/moondot/search?term=garden&format=json', {
+		headers: { 'OCS-APIRequest': 'true' },
+	})
+	expect(response.ok()).toBeTruthy()
+	const { ocs } = await response.json()
+	expect(ocs.data.name).toBe('Wiki pages')
+	const plan = ocs.data.entries.find((entry) => entry.title === 'Plan')
+	expect(plan.resourceUrl).toMatch(/\/apps\/moondot\/p\/Projects\/Garden\/Plan\.md$/)
+	// The header's search lists them too; a result opens the page.
+	await page.getByRole('combobox', { name: 'Apps, files, messages, and more' }).click()
+	await page.keyboard.type('garden')
+	const wiki = page.getByRole('listbox', { name: 'Wiki pages' })
+	const entry = wiki.getByRole('link', { name: /^Plan/ })
+	await expect(entry).toBeVisible({ timeout: 15000 })
+	// A content match reads as text, not as Markdown.
+	await expect(wiki.getByRole('link', { name: /^Home/ })).toContainText('Welcome to the wiki. See Garden plan and Recipes.')
+	await shot(page, 'unified-search')
+	await entry.click()
+	await expect(page).toHaveURL(/\/p\/Projects\/Garden\/Plan\.md$/)
+	await expect(page.locator('.page-view__title')).toHaveText('Plan')
+})
