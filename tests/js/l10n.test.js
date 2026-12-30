@@ -67,7 +67,7 @@ describe.each(['de', 'de_DE', 'pl'])('%s', (language) => {
 // one by the user's language setting.
 describe('de_DE', () => {
 	const read = (language) => JSON.parse(readFileSync(join(root, 'app', 'moondot', 'l10n', `${language}.json`), 'utf8')).translations
-	const informal = /\b(du|dich|dir|dein\w*)\b|\b(Versuche|Wähle|Gib|Richte|Speichere|Schreibe|Möchtest|hast|darfst)\b/i
+	const informal = /\b(du|dich|dir|dein\w*)\b|\b(Versuche|Wähle|Gib|Richte|Speichere|Schreibe|Bearbeite|Möchtest|hast|darfst)\b/i
 
 	it('says Sie, never du', () => {
 		const formal = read('de_DE')

@@ -16,7 +16,7 @@ describe('renderMarkdown', () => {
 	it('renders GFM', () => {
 		const { html } = render('| a |\n| - |\n| b |\n\n- [ ] todo\n- [x] done\n\n~~gone~~ and\nno break')
 		expect(html).toContain('<table>')
-		expect(html).toContain('<input disabled="" type="checkbox"> todo')
+		expect(html).toContain('<input class="moondot-task" disabled="" type="checkbox"> todo')
 		expect(html).toContain('<del>gone</del>')
 		expect(html).toContain('and\nno break')
 	})

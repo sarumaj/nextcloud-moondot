@@ -233,6 +233,15 @@ it, and opens after 700 ms of hovering.
 - DOMPurify with its HTML profile, without `style`, `form`, `input` (but the task lists'
   disabled check boxes), `iframe`, `id`/`name` outside the headings (no clobbering of the app's
   DOM).
+- Ticking tasks: marked's task boxes get the class `moondot-task` with a nonce of the
+  rendering, so the sanitiser keeps the class on them only (a page's own HTML cannot make a
+  box). Which character a box stands for is proven, not guessed: `markdown/tasks.js` proposes
+  candidates (`[ ]` after a list marker), and the one whose flip renders with exactly that box
+  flipped is it (look-alikes in indented code or HTML blocks, and footnotes rendered at the end,
+  are told apart this way); no proof, no tick. The tick is saved with the etag of the version
+  shown; on a conflict nothing is written and the page is shown as it is now (the task may have
+  moved or been copied, so the user ticks again). Opened callouts and the focused box stay so
+  across the new rendering.
 - Mermaid with `securityLevel: 'strict'`, re-rendered only when a diagram's source changed (not
   on every keystroke) and when the theme switches between light and dark.
 - Math (`$…$`, `$$…$$`, Obsidian's rules) becomes placeholders holding the source, drawn by

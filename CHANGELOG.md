@@ -74,6 +74,10 @@
 - **view:** math with KaTeX: `$…$` in the text and `$$…$$` displayed, by Obsidian's rules (a
   price such as "$5 and $6" stays text, `\$` is a dollar sign); KaTeX and its fonts are loaded
   only for pages with a formula; a formula with an error shows its source in red.
+- **view:** task lists are ticked in the view (mouse or keyboard; each box is named by its
+  task): the box's own character is changed in the file, written only over the version shown.
+  When the page was changed elsewhere, nothing is written and the page is shown as it is now.
+  Read-only pages and the editor's preview keep their boxes for reading.
 
 ### Fixed
 
