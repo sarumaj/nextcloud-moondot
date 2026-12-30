@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Moondot\Tests;
 
 use OCA\Moondot\Controller\ApiController;
+use OCA\Moondot\Service\BacklinkService;
 use OCA\Moondot\Service\SearchService;
 use OCA\Moondot\Service\SettingsService;
 use OCA\Moondot\Service\WikiRoots;
@@ -45,6 +46,7 @@ class ApiControllerTest extends FilesTestCase {
 			new WikiRoots($settings, $this->rootFolder(), $this->l10n()),
 			new WikiService($this->createStub(IFilenameValidator::class), $this->createStub(ILockingProvider::class), $this->l10n()),
 			new SearchService($this->createStub(ICacheFactory::class)),
+			new BacklinkService($this->createStub(ICacheFactory::class)),
 			$this->createStub(LoggerInterface::class),
 		);
 	}
@@ -76,6 +78,18 @@ class ApiControllerTest extends FilesTestCase {
 		$this->assertSame(200, $controller->delete('New.md')->getStatus());
 		$this->assertSame(['Home.md'], $controller->pages()->getData()['pages']);
 		$this->assertSame([], $controller->pages()->getData()['images']);
+	}
+
+	public function testBacklinks(): void {
+		$this->addFile(self::HOME . '/Wiki/Home.md', 'See [[Plan]].');
+		$this->addFile(self::HOME . '/Wiki/Plan.md', '# Plan');
+		$controller = $this->controller();
+		$controller->setSettings('/Wiki');
+		$data = $controller->backlinks('Plan.md')->getData();
+		$this->assertSame('Plan.md', $data['path']);
+		$this->assertSame(['Home.md'], array_column($data['pages'], 'path'));
+		$this->assertSame(404, $controller->backlinks('Nope.md')->getStatus());
+		$this->assertSame(400, $controller->backlinks('../Plan.md')->getStatus());
 	}
 
 	public function testSignedOut(): void {

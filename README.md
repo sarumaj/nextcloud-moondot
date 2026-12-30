@@ -18,7 +18,7 @@ edit them in Obsidian or any other editor, and share them like any other file.
   wiki and links between pages, also Obsidian's wikilinks (`[[Page]]`, `![[image.png]]`), in
   Nextcloud's light or dark theme. A wikilink to a page not written yet creates it. Renaming a
   page does not change the links to it. Tasks are ticked right in the page. Under each page:
-  its words and reading time.
+  its words and reading time, and "Linked from", the pages that link to it.
 - **Editor:** CodeMirror with full Markdown highlighting and five layouts: editor, preview, side
   by side, or the editor above or below the preview. Your layout is remembered, and on a phone
   one pane shows at a time. It has a formatting bar and link completion for pages and headings,

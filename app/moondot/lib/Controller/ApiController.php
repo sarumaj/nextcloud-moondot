@@ -9,6 +9,7 @@ namespace OCA\Moondot\Controller;
 
 use OCA\Moondot\AppInfo\Application;
 use OCA\Moondot\Exception\WikiException;
+use OCA\Moondot\Service\BacklinkService;
 use OCA\Moondot\Service\Paths;
 use OCA\Moondot\Service\SearchService;
 use OCA\Moondot\Service\SettingsService;
@@ -40,6 +41,7 @@ class ApiController extends Controller {
 		private WikiRoots $roots,
 		private WikiService $wiki,
 		private SearchService $search,
+		private BacklinkService $backlinks,
 		private LoggerInterface $logger,
 	) {
 		parent::__construct(Application::APP_ID, $request);
@@ -131,6 +133,16 @@ class ApiController extends Controller {
 	#[NoAdminRequired]
 	public function search(string $q = ''): JSONResponse {
 		return $this->run(fn (string $uid) => ['query' => $q] + $this->search->search($this->roots->open($uid), $uid, $q));
+	}
+
+	#[NoAdminRequired]
+	/** The pages with links that may go to a page; the browser keeps those that do. */
+	public function backlinks(string $path = ''): JSONResponse {
+		return $this->run(function (string $uid) use ($path) {
+			$wiki = $this->roots->open($uid);
+			$wiki->page($path);
+			return ['path' => $path] + $this->backlinks->candidates($wiki, $uid, $path);
+		});
 	}
 
 	private function filesError(\Exception $e): JSONResponse {

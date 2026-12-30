@@ -41,6 +41,7 @@ export const api = {
 	move: (from, to) => call('POST', 'move', { data: { from, to } }),
 	copy: (from) => call('POST', 'copy', { data: { from } }),
 	remove: (path) => call('DELETE', 'node', { params: { path } }),
+	backlinks: (path) => call('GET', 'backlinks', { params: { path } }),
 	search: (q, signal) => axios.get(url('search'), { params: { q }, signal }).then((r) => r.data),
 }
 

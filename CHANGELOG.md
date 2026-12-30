@@ -82,6 +82,12 @@
   the editor shows the words as you type (the reading time as its tooltip). Frontmatter,
   comments, link targets, formulas and Markdown's marks are not counted (the rendered text is);
   words are found by the browser's word segmentation, so languages without spaces count too.
+- **view:** backlinks: under each page, "Linked from" lists the pages with a wikilink or a
+  Markdown link to it: the pages are rendered as the view renders them, so exactly the links a
+  reader can follow count (wikilinks by name from the linking page's folder, Markdown links by
+  path; not in code, comments or the frontmatter). Asked again for each page shown, so edits and
+  renames count at once. New API `GET backlinks?path=`: the other pages that hold the page's
+  name, with their text (cached per etag; at most 200 pages, 4 MiB, 3 seconds: `truncated`).
 
 ### Fixed
 

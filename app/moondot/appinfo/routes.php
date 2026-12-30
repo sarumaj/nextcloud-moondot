@@ -24,5 +24,6 @@ return [
 		['name' => 'api#copy', 'url' => '/api/v1/copy', 'verb' => 'POST'],
 		['name' => 'api#delete', 'url' => '/api/v1/node', 'verb' => 'DELETE'],
 		['name' => 'api#search', 'url' => '/api/v1/search', 'verb' => 'GET'],
+		['name' => 'api#backlinks', 'url' => '/api/v1/backlinks', 'verb' => 'GET'],
 	],
 ];
