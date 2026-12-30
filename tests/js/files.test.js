@@ -101,6 +101,7 @@ describe('the menu', () => {
 	it('of a folder, a page and another file, as Markdown Wiki\'s', () => {
 		expect(menuActions({ type: 'folder', name: 'A', permissions: all })).toEqual([
 			'open',
+			'favorite',
 			null,
 			'newPage',
 			'newFolder',
@@ -119,6 +120,7 @@ describe('the menu', () => {
 		expect(menuActions({ type: 'file', name: 'a.md', permissions: all })).toEqual([
 			'open',
 			'edit',
+			'favorite',
 			null,
 			'rename',
 			'copyPath',
@@ -132,6 +134,7 @@ describe('the menu', () => {
 		])
 		expect(menuActions({ type: 'file', name: 'a.pdf', permissions: all })).toEqual([
 			'open',
+			'favorite',
 			null,
 			'rename',
 			'copyPath',
@@ -147,6 +150,7 @@ describe('the menu', () => {
 	it('without what a read-only share does not allow', () => {
 		expect(menuActions({ type: 'folder', name: 'A', permissions: { update: false, create: false, delete: false } })).toEqual([
 			'open',
+			'favorite',
 			null,
 			'copyPath',
 			'duplicate',

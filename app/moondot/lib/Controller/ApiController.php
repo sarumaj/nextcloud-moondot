@@ -11,6 +11,7 @@ use OCA\Moondot\AppInfo\Application;
 use OCA\Moondot\Exception\WikiException;
 use OCA\Moondot\Service\BacklinkService;
 use OCA\Moondot\Service\Paths;
+use OCA\Moondot\Service\QuickAccessService;
 use OCA\Moondot\Service\SearchService;
 use OCA\Moondot\Service\SettingsService;
 use OCA\Moondot\Service\WikiRoots;
@@ -42,6 +43,7 @@ class ApiController extends Controller {
 		private WikiService $wiki,
 		private SearchService $search,
 		private BacklinkService $backlinks,
+		private QuickAccessService $quickAccess,
 		private LoggerInterface $logger,
 	) {
 		parent::__construct(Application::APP_ID, $request);
@@ -114,7 +116,12 @@ class ApiController extends Controller {
 
 	#[NoAdminRequired]
 	public function move(string $from = '', string $to = ''): JSONResponse {
-		return $this->run(fn (string $uid) => $this->wiki->move($this->roots->open($uid), $from, $to));
+		return $this->run(function (string $uid) use ($from, $to) {
+			$wiki = $this->roots->open($uid);
+			$moved = $this->wiki->move($wiki, $from, $to);
+			$this->afterwards(fn () => $this->quickAccess->moved($wiki, $uid, $from, $moved['path']));
+			return $moved;
+		});
 	}
 
 	#[NoAdminRequired]
@@ -125,7 +132,9 @@ class ApiController extends Controller {
 	#[NoAdminRequired]
 	public function delete(string $path = ''): JSONResponse {
 		return $this->run(function (string $uid) use ($path) {
-			$this->wiki->delete($this->roots->open($uid), $path);
+			$wiki = $this->roots->open($uid);
+			$this->wiki->delete($wiki, $path);
+			$this->afterwards(fn () => $this->quickAccess->deleted($wiki, $uid, $path));
 			return ['path' => $path];
 		});
 	}
@@ -143,6 +152,36 @@ class ApiController extends Controller {
 			$wiki->page($path);
 			return ['path' => $path] + $this->backlinks->candidates($wiki, $uid, $path);
 		});
+	}
+
+	#[NoAdminRequired]
+	/** The recent pages, newest first. */
+	public function recent(): JSONResponse {
+		return $this->run(fn (string $uid) => ['pages' => $this->quickAccess->recent($this->roots->open($uid), $uid)]);
+	}
+
+	#[NoAdminRequired]
+	/** A page was opened: first in the recent pages. */
+	public function visit(string $path = ''): JSONResponse {
+		return $this->run(fn (string $uid) => ['pages' => $this->quickAccess->visit($this->roots->open($uid), $uid, $path)]);
+	}
+
+	#[NoAdminRequired]
+	/** The user's favourites (Nextcloud's, as in Files) inside the wiki. */
+	public function favorites(): JSONResponse {
+		return $this->run(fn (string $uid) => ['entries' => $this->quickAccess->favorites($this->roots->open($uid), $uid)]);
+	}
+
+	/**
+	 * The recent pages kept up to date after a file action that was done: a failure there is
+	 * logged, never an error of the action.
+	 */
+	private function afterwards(callable $update): void {
+		try {
+			$update();
+		} catch (\Exception $e) {
+			$this->logger->warning('Moondot: the recent pages were not updated: ' . $e->getMessage(), ['exception' => $e]);
+		}
 	}
 
 	private function filesError(\Exception $e): JSONResponse {

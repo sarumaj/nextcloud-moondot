@@ -57,7 +57,9 @@ test('the tree: folders first, long names cut, never scrolled sideways', async (
 			- middle(r.querySelector('.tree-item__name').getBoundingClientRect()))
 	}))
 	expect(Math.max(...offsets)).toBeLessThanOrEqual(2)
-	// The chevrons and icons of the other rows stay in view.
+	// The chevrons and icons of the other rows stay in view (sideways: the sections above the
+	// tree and the pages earlier tests made can push the last row below the window).
+	await row(page, 'Home.md').scrollIntoViewIfNeeded()
 	await expect(row(page, 'Home.md').locator('.tree-item__icon')).toBeInViewport()
 	const name = row(page, 'This is an extremely long').locator('.tree-item__name')
 	expect(await name.evaluate((e) => e.scrollWidth > e.clientWidth)).toBe(true)

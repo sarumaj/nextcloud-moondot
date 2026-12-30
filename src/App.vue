@@ -15,6 +15,7 @@ import FileDialogs from './components/Dialogs/FileDialogs.vue'
 import UnsavedDialog from './components/Dialogs/UnsavedDialog.vue'
 import FirstRun from './components/FirstRun.vue'
 import FolderView from './components/FolderView.vue'
+import QuickAccess from './components/Navigation/QuickAccess.vue'
 import RootBlock from './components/Navigation/RootBlock.vue'
 import ViewSwitch from './components/Navigation/ViewSwitch.vue'
 import WikiTree from './components/Navigation/WikiTree.vue'
@@ -123,6 +124,7 @@ onMounted(async () => {
 				<SearchResults v-if="searching" :recentShown="searchFocused" @leave="searchFocused = false" />
 				<template v-else>
 					<ViewSwitch />
+					<QuickAccess :selected="selected" />
 					<WikiTree :selected="selected" />
 				</template>
 			</template>

@@ -25,5 +25,8 @@ return [
 		['name' => 'api#delete', 'url' => '/api/v1/node', 'verb' => 'DELETE'],
 		['name' => 'api#search', 'url' => '/api/v1/search', 'verb' => 'GET'],
 		['name' => 'api#backlinks', 'url' => '/api/v1/backlinks', 'verb' => 'GET'],
+		['name' => 'api#recent', 'url' => '/api/v1/recent', 'verb' => 'GET'],
+		['name' => 'api#visit', 'url' => '/api/v1/recent', 'verb' => 'POST'],
+		['name' => 'api#favorites', 'url' => '/api/v1/favorites', 'verb' => 'GET'],
 	],
 ];

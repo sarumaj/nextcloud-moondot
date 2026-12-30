@@ -89,6 +89,12 @@
   renames count at once. New API `GET backlinks?path=`: the other pages that hold the page's
   name, with their text (cached per etag; at most 200 pages, 4 MiB, 3 seconds: `truncated`).
 
+- **navigation:** favourites and recent pages above the tree. Favourites are Nextcloud's own
+  (Files' star): set by the star in the page's toolbar or *Add to favourites* in a row's menu
+  (pages, other files and folders), and shown in Files too. Recent pages are the last ten opened,
+  per user, kept on the server for each wiki root; they follow a rename or move. New API: `GET
+  recent`, `POST recent`, `GET favorites`.
+
 ### Fixed
 
 - **properties:** the × of a tag or list item is a small round button inside its chip again,
