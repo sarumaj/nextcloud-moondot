@@ -140,6 +140,26 @@
 	color: var(--color-error-text);
 }
 
+/* Math: placeholders show the source until KaTeX (loaded with its own style sheet) draws them. */
+.moondot-math--display {
+	display: block;
+	margin: 0 0 1em;
+	overflow-x: auto;
+	overflow-y: hidden;
+	text-align: center;
+}
+
+.moondot-math--display .katex-display {
+	margin: 0;
+}
+
+.moondot-math--error {
+	font-family: var(--font-face-monospace, monospace);
+	color: var(--color-error-text);
+	white-space: pre-wrap;
+	text-align: start;
+}
+
 /* Callouts (Obsidian's types and colours; the icons are Material Design Icons). */
 .moondot-callout {
 	--moondot-callout-color: 8, 109, 221;
@@ -435,7 +455,8 @@ details.moondot-callout[open] > summary.moondot-callout__title::after {
 	.moondot-markdown .moondot-callout,
 	.moondot-markdown tr,
 	.moondot-markdown img,
-	.moondot-markdown .moondot-mermaid {
+	.moondot-markdown .moondot-mermaid,
+	.moondot-markdown .moondot-math--display {
 		break-inside: avoid;
 	}
 
