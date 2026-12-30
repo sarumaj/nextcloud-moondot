@@ -12,6 +12,7 @@ more). *Pick* means the item needs a decision first (scope, a dependency, or a c
 | ---------------------------------------------------------------------- | ------------------------------------- |
 | Table of contents of the page (h1 to h3), also while editing           | view, editor's Contents menu          |
 | Footnotes                                                              | view and preview (`marked-footnote`)  |
+| Word count and reading time                                            | view's footer, editor's status        |
 | Math (`$…$`, `$$…$$`) with KaTeX, loaded only for pages with a formula | view and preview                      |
 | Task lists ticked in the view, written back with the etag check        | view                                  |
 | Find and replace in the page                                           | editor, Ctrl+F (CodeMirror's search)  |
@@ -32,7 +33,6 @@ more). *Pick* means the item needs a decision first (scope, a dependency, or a c
 | 2    | **Callouts** (`> [!note]`, `[!warning]`, foldable `[!tip]-`) rendered as Obsidian does                                      | high   | S      | a `marked` extension, styled with Nextcloud's colours; seen as plain quotes in the review              |
 | 4    | **Backlinks**: the pages that link to this one, under the page                                                              | high   | M      | a scan like the search's, cached per etag; relative links and, once added, wikilinks                   |
 | 5    | **Recent pages and favourites**: the last ten opened per user; Nextcloud's favourites (shared with Files) in the navigation | high   | M      | recent in the user's app config; favourites through the tags API                                       |
-| 7    | **Word count and reading time** in the editor's status and the view's footer                                                | low    | S      |                                                                                                        |
 | 8    | **Tag index**: every tag with its pages; `#tag` chips lead there                                                            | medium | M      | from the search's scan                                                                                 |
 | 9    | **Page history** from Nextcloud's file versions: list, show, compare, restore                                               | high   | M      | the versions DAV API; a diff view                                                                      |
 | 10   | **Templates and a new page from a template** (a `Templates` folder in the wiki, `{{date}}` and `{{title}}`)                 | medium | M      |                                                                                                        |
@@ -50,5 +50,5 @@ more). *Pick* means the item needs a decision first (scope, a dependency, or a c
 | 23   | **Offline and PWA**: open recent pages without a connection, queue saves                                                    | low    | L      | *Pick*: Nextcloud's session and CSRF make offline writes hard; the desktop client covers files offline |
 | 24   | **Graph view** of the links                                                                                                 | low    | M      | *Pick*: popular in Obsidian, little use in a family wiki                                               |
 
-Rank 1, 2 and 7 are quick wins; 4 and 5 are the most asked-for features of wikis and
+Rank 1 and 2 are quick wins; 4 and 5 are the most asked-for features of wikis and
 Obsidian-like tools. They are the next pull requests.

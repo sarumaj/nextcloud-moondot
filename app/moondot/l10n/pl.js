@@ -234,11 +234,23 @@ OC.L10N.register(
 			"{count} elementów",
 			"{count} elementów"
 		],
+		"_{count} minute to read_::_{count} minutes to read_": [
+			"{count} minuta czytania",
+			"{count} minuty czytania",
+			"{count} minut czytania",
+			"{count} minuty czytania"
+		],
 		"_{count} result_::_{count} results_": [
 			"{count} wynik",
 			"{count} wyniki",
 			"{count} wyników",
 			"{count} wyników"
+		],
+		"_{count} word_::_{count} words_": [
+			"{count} słowo",
+			"{count} słowa",
+			"{count} słów",
+			"{count} słowa"
 		],
 		"copy": "kopia",
 		"copy %d": "kopia %d",
