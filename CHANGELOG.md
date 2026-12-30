@@ -47,6 +47,13 @@
   Add property and Edit as YAML. Only what changed is written back: the other properties keep
   their bytes, comments and order; YAML that does not parse is shown as a warning and edited as
   text; nested values are shown as read-only YAML and kept.
+- **keyboard:** `/` focuses the search (opening the navigation on a phone), `e` edits the page
+  shown, Escape leaves the editor (asking about unsaved changes first); none of them while typing
+  in a field, with Ctrl, Alt or Cmd, or while a dialog or menu is open.
+- **print:** a print style sheet: the page alone (no header, navigation, toolbar or contents),
+  black on white over as many sheets as it needs, with the addresses of outside links, so the
+  browser prints it or saves it as PDF.
+- **l10n:** German and Polish translations of every text.
 
 ### Fixed
 

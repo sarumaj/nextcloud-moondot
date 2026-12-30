@@ -203,3 +203,115 @@
 	--moondot-match: color-mix(in srgb, var(--color-warning) 30%, transparent);
 	--moondot-match-current: color-mix(in srgb, var(--color-warning) 60%, transparent);
 }
+
+/*
+ * Printing (or saving as PDF from the browser's print dialog): the page alone, in black on
+ * white, over as many sheets as it needs. Nextcloud's layout is a fixed, scrolling frame, so it
+ * is opened up here.
+ */
+@page {
+	margin: 18mm 16mm;
+}
+
+@media print {
+	/* Light colours whatever the theme: Nextcloud's dark ones would be pale on white paper. */
+	#moondot,
+	#moondot * {
+		--color-main-text: #222 !important;
+		--color-main-background: #fff !important;
+		--color-text-maxcontrast: #555 !important;
+		--color-background-dark: #eee !important;
+		--color-background-hover: #f2f2f2 !important;
+		--color-border: #bbb !important;
+		--color-primary-element: #00679e !important;
+		--color-primary-element-light: #e0eef6 !important;
+		--color-primary-element-light-text: #00416a !important;
+		--moondot-hl-atom: #8a5300 !important;
+		--moondot-hl-keyword: #b3261e !important;
+		--moondot-hl-string: #1e6b2a !important;
+		--moondot-hl-type: #00639a !important;
+		--moondot-hl-property: #00639a !important;
+	}
+
+	#header,
+	#app-navigation-vue,
+	.app-navigation,
+	.app-navigation-toggle-wrapper,
+	.page-view__toolbar,
+	.page-view__toc,
+	.prev-next,
+	.properties__toggle,
+	.toastify {
+		display: none !important;
+	}
+
+	html,
+	body,
+	#content,
+	#content-vue,
+	.app-content,
+	.app-content-wrapper,
+	.page-view,
+	.page-view__scroll {
+		position: static !important;
+		width: auto !important;
+		height: auto !important;
+		min-height: 0 !important;
+		max-height: none !important;
+		margin: 0 !important;
+		padding: 0 !important;
+		overflow: visible !important;
+		border: none !important;
+		border-radius: 0 !important;
+		box-shadow: none !important;
+		background: #fff !important;
+		color: #000 !important;
+	}
+
+	.page-view__layout,
+	.page-view__layout--toc {
+		display: block !important;
+		max-width: none !important;
+	}
+
+	.moondot-markdown pre,
+	.moondot-markdown pre code {
+		white-space: pre-wrap !important;
+		overflow-wrap: anywhere;
+	}
+
+	/* A table cannot scroll on paper: it takes the width and its cells wrap. */
+	.moondot-markdown table {
+		display: table !important;
+		width: 100%;
+		max-width: 100%;
+		overflow: visible !important;
+		table-layout: auto;
+	}
+
+	.moondot-markdown th,
+	.moondot-markdown td {
+		overflow-wrap: anywhere;
+	}
+
+	.moondot-markdown pre,
+	.moondot-markdown blockquote,
+	.moondot-markdown tr,
+	.moondot-markdown img,
+	.moondot-markdown .moondot-mermaid {
+		break-inside: avoid;
+	}
+
+	.moondot-markdown h1,
+	.moondot-markdown h2,
+	.moondot-markdown h3 {
+		break-after: avoid;
+	}
+
+	/* Where an outside link goes, since a click no longer can. */
+	.moondot-markdown a[href^="http"]::after {
+		content: " (" attr(href) ")";
+		font-size: 0.85em;
+		overflow-wrap: anywhere;
+	}
+}
