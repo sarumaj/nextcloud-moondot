@@ -6,6 +6,7 @@ import { Marked } from 'marked'
 import markedFootnote from 'marked-footnote'
 import { bodyOf } from '../frontmatter/split.js'
 import { isPage, resolve } from '../paths.js'
+import { calloutOf, defaultTitle } from './callouts.js'
 import { createSlugger } from './slug.js'
 
 /** Tags a page may not bring into the app's page. */
@@ -27,6 +28,8 @@ const EXTERNAL = /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i
  * - GFM (tables, task lists, strikethrough, autolinks) and footnotes (`[^1]`), no line
  *   breaks on single newlines;
  * - headings get ids from one slugger, also returned for the table of contents;
+ * - Obsidian's callouts (`> [!type]+ Title`) become `.moondot-callout` boxes, foldable ones
+ *   `<details>`; other blockquotes stay quotes;
  * - ```mermaid fences become placeholders (`.moondot-mermaid[data-source]`, URI-encoded) and other fences
  *   `<pre><code class="language-x">`, highlighted later (highlight.js is loaded on demand);
  * - relative images become WebDAV URLs of the wiki's files; relative links to pages get
@@ -58,6 +61,13 @@ export function renderMarkdown(text, { path, fileUrl, pageUrl, footnotes = 'Foot
 				headings.push({ level: depth, text: plain, id })
 				return `<h${depth} id="${id}">${inner}</h${depth}>\n`
 			},
+			blockquote(token) {
+				const callout = calloutOf(token)
+				if (callout === null) {
+					return `<blockquote>\n${this.parser.parse(token.tokens)}</blockquote>\n`
+				}
+				return renderCallout(callout, this.parser)
+			},
 			code({ text: code, lang }) {
 				const language = (lang ?? '').trim().split(/\s+/)[0].toLowerCase()
 				if (language === 'mermaid') {
@@ -72,6 +82,23 @@ export function renderMarkdown(text, { path, fileUrl, pageUrl, footnotes = 'Foot
 	const raw = marked.parse(bodyOf(text), { async: false })
 	const html = sanitize(raw, { path, fileUrl, pageUrl })
 	return { html, headings }
+}
+
+/**
+ * @param {import('./callouts.js').Callout} callout
+ * @param {import('marked').Parser} parser
+ */
+function renderCallout({ type, kind, fold, title, body, rest }, parser) {
+	const heading = title.length > 0 ? parser.parseInline(title) : escapeHtml(defaultTitle(type))
+	let content = body.length > 0 ? `<p>${parser.parseInline(body)}</p>\n` : ''
+	content += parser.parse(rest)
+	const attributes = `class="moondot-callout moondot-callout--${kind}" data-callout="${escapeAttribute(type)}"`
+	const inner = content === '' ? '' : `<div class="moondot-callout__content">\n${content}</div>\n`
+	if (fold === '') {
+		return `<div ${attributes}>\n<div class="moondot-callout__title">${heading}</div>\n${inner}</div>\n`
+	}
+	const open = fold === '+' ? ' open' : ''
+	return `<details ${attributes}${open}>\n<summary class="moondot-callout__title">${heading}</summary>\n${inner}</details>\n`
 }
 
 /**

@@ -119,3 +119,72 @@ describe('withoutTitleHeading', () => {
 		expect(withoutTitleHeading(render('## Big page\n'), 'Big page').html).toContain('<h2')
 	})
 })
+
+describe('callouts', () => {
+	const box = (html) => {
+		const div = document.createElement('div')
+		div.innerHTML = html
+		return div.firstElementChild
+	}
+
+	it('turns `[!type] Title` into a callout box with its title and content', () => {
+		const callout = box(render('> [!warning] Before you **water**\n> Check the *soil*.\n>\n> - one').html)
+		expect(callout.tagName).toBe('DIV')
+		expect(callout.className).toBe('moondot-callout moondot-callout--warning')
+		expect(callout.dataset.callout).toBe('warning')
+		expect(callout.querySelector('.moondot-callout__title').innerHTML).toBe('Before you <strong>water</strong>')
+		const content = callout.querySelector('.moondot-callout__content')
+		expect(content.querySelector('p').innerHTML).toBe('Check the <em>soil</em>.')
+		expect(content.querySelector('li').textContent).toBe('one')
+	})
+
+	it('maps Obsidian\'s aliases to their type, ignores case, and draws unknown types as notes', () => {
+		expect(box(render('> [!FAQ]\n> Why?').html).className).toContain('moondot-callout--question')
+		expect(box(render('> [!tldr]\n> Short.').html).className).toContain('moondot-callout--abstract')
+		expect(box(render('> [!error]').html).className).toContain('moondot-callout--danger')
+		const custom = box(render('> [!Recipe|wide] Soup').html)
+		expect(custom.className).toContain('moondot-callout--note')
+		expect(custom.dataset.callout).toBe('recipe')
+	})
+
+	it('titles a callout without one by its type as written, in title case', () => {
+		expect(box(render('> [!faq]\n> Why?').html).querySelector('.moondot-callout__title').textContent).toBe('Faq')
+		const empty = box(render('> [!tip]').html)
+		expect(empty.querySelector('.moondot-callout__title').textContent).toBe('Tip')
+		expect(empty.querySelector('.moondot-callout__content')).toBeNull()
+	})
+
+	it('folds with `-` (closed) and `+` (open)', () => {
+		const closed = box(render('> [!note]- Hidden\n> Inside.').html)
+		expect(closed.tagName).toBe('DETAILS')
+		expect(closed.open).toBe(false)
+		expect(closed.querySelector('summary').textContent).toBe('Hidden')
+		expect(closed.querySelector('.moondot-callout__content').textContent.trim()).toBe('Inside.')
+		expect(box(render('> [!note]+ Shown\n> Inside.').html).open).toBe(true)
+	})
+
+	it('nests, keeps reference links and headings with ids', () => {
+		const { html, headings } = render('> [!note] See [the plan][p]\n> > [!tip]\n> > ## Inner part\n\n[p]: Plan.md')
+		const callout = box(html)
+		expect(callout.querySelector('.moondot-callout__title a').dataset.page).toBe('Projects/Garden/Plan.md')
+		const inner = callout.querySelector('.moondot-callout__content > .moondot-callout--tip')
+		expect(inner.querySelector('h2').id).toBe('inner-part')
+		expect(headings.map((h) => h.id)).toEqual(['inner-part'])
+	})
+
+	it('leaves other quotes as quotes', () => {
+		expect(render('> Just a quote.').html).toBe('<blockquote>\n<p>Just a quote.</p>\n</blockquote>\n')
+		expect(render('> [!note](https://example.org) a link').html).toContain('<blockquote>')
+		expect(render('> [! note] spaced').html).toContain('<blockquote>')
+		expect(render('> text [!note] later').html).toContain('<blockquote>')
+		expect(render('> [!note]x').html).toContain('<blockquote>')
+	})
+
+	it('sanitizes titles and content as everything else', () => {
+		const { html } = render('> [!danger] <img src=x onerror="alert(1)"> <script>alert(2)</script>\n> <b onclick="x()">b</b>')
+		expect(html).not.toContain('onerror')
+		expect(html).not.toContain('<script')
+		expect(html).not.toContain('onclick')
+		expect(html).toContain('moondot-callout--danger')
+	})
+})

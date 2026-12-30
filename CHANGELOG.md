@@ -62,6 +62,9 @@
 - **app store:** the name, summary and description in German and Polish too.
 - **search:** Nextcloud's unified search (the header's search, Ctrl+K) finds the wiki's pages
   by name, tag, alias and content; a result opens the page in the app.
+- **view:** Obsidian's callouts (`> [!note] Title`): its types and aliases in their colours and
+  icons, any other type drawn as a note, foldable with `+` (open) or `-` (closed), nested; a
+  heading in a closed callout is opened when the contents or a link go to it.
 
 ### Fixed
 

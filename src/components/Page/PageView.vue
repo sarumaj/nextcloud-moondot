@@ -78,12 +78,16 @@ function scrollToHash() {
 }
 
 /**
- * Scrolls a heading to the top; Mermaid may still grow the page, so once more after it.
+ * Scrolls a heading to the top, opening the folded callouts around it; Mermaid may still grow
+ * the page, so once more after it.
  */
 function goTo(id, push = true) {
 	const element = document.getElementById(id)
 	if (!element) {
 		return
+	}
+	for (let fold = element.closest('details'); fold; fold = fold.parentElement?.closest('details')) {
+		fold.open = true
 	}
 	element.scrollIntoView({ block: 'start' })
 	activeHeading.value = id
