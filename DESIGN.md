@@ -373,6 +373,9 @@ Features Markdown Wiki lacks that fit a Markdown wiki in Nextcloud, ranked by us
 effort (S: a day or less, M: a few days, L: a week or more). **v1** are in the first release;
 *later* waits for the owner's word. Nothing here is Obsidian-specific.
 
+The *later* items and more, ranked again after the first release, are in
+[docs/ROADMAP.md](docs/ROADMAP.md).
+
 | Rank | Feature                                                                                                                 | Effort | Release |
 | ---- | ----------------------------------------------------------------------------------------------------------------------- | ------ | ------- |
 | 1    | Warning when the page changed elsewhere since it was opened (etag on save; Overwrite or Reload)                         | S      | v1      |
