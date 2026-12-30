@@ -23,6 +23,14 @@ test.beforeEach(async ({ page }) => {
 	await setRoot(page)
 })
 
+// The language test switches the admin's language: back to English even when it failed or
+// timed out (its finally does not run then), or every later test reads another language.
+test.afterEach(async ({ page }, info) => {
+	if (info.title.startsWith('German')) {
+		await setLanguage(page, 'en')
+	}
+})
+
 test('shortcuts: / searches, e edits, Escape leaves the editor; none while typing', async ({ page }) => {
 	await page.goto(view('Home.md'))
 	await expect(page.locator('.page-view__edit')).toBeVisible()
