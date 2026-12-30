@@ -78,6 +78,10 @@
   task): the box's own character is changed in the file, written only over the version shown.
   When the page was changed elsewhere, nothing is written and the page is shown as it is now.
   Read-only pages and the editor's preview keep their boxes for reading.
+- **view, editor:** a page's word count and reading time (200 words a minute) under the page;
+  the editor shows the words as you type (the reading time as its tooltip). Frontmatter,
+  comments, link targets, formulas and Markdown's marks are not counted (the rendered text is);
+  words are found by the browser's word segmentation, so languages without spaces count too.
 
 ### Fixed
 

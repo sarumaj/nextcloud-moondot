@@ -19,8 +19,10 @@ import { retryLocked } from '../../files/retry.js'
 import { parseProperties, propertyTypes } from '../../frontmatter/properties.js'
 import { splitFrontmatter } from '../../frontmatter/split.js'
 import { t } from '../../l10n.js'
+import { escapeHtml } from '../../markdown/escape.js'
 import { renderMarkdown, tableOfContents, withoutTitleHeading } from '../../markdown/render.js'
 import { locateTask, setTaskAt, taskStates } from '../../markdown/tasks.js'
+import { countWords, describeLength } from '../../markdown/wordcount.js'
 import { basename, pageTitle } from '../../paths.js'
 import { pageHref, routeTo } from '../../router.js'
 import { loadPages, store, wikiIndex } from '../../store.js'
@@ -60,6 +62,10 @@ const toc = computed(() => tableOfContents(rendered.value.headings))
 const ticking = ref(false)
 /** False once the view is gone: a write still on its way then changes nothing shown. */
 let alive = true
+// A first heading saying the title is shown as the title: its words count as in the editor.
+const length = computed(() => page.value
+	? describeLength(countWords(rendered.value.html) + (rendered.value.titleId === undefined ? 0 : countWords(escapeHtml(pageTitle(basename(props.path))))))
+	: null)
 
 // The properties, with the types the vault recorded (the API reads them).
 const properties = computed(() => {
@@ -263,6 +269,9 @@ defineExpose({ page, reload: load })
 						:busy="ticking"
 						@heading="goTo"
 						@task="tick" />
+					<p v-if="length" class="page-view__length">
+						{{ length.words }} · {{ length.time }}
+					</p>
 					<PrevNext :path="path" />
 				</div>
 				<aside v-if="tocShown && toc.length" class="page-view__toc">
@@ -317,6 +326,12 @@ defineExpose({ page, reload: load })
 
 .page-view__main {
 	min-width: 0;
+}
+
+.page-view__length {
+	margin: 24px 0 0;
+	color: var(--color-text-maxcontrast);
+	font-size: 0.9em;
 }
 
 .page-view__title {

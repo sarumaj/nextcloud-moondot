@@ -30,6 +30,7 @@ import * as format from '../../markdown/format.js'
 import { outline } from '../../markdown/outline.js'
 import { renderMarkdown } from '../../markdown/render.js'
 import { resolveWikilink } from '../../markdown/wikilinks.js'
+import { countWords, describeLength } from '../../markdown/wordcount.js'
 import { isPage, resolve } from '../../paths.js'
 import { pageHref, routeTo } from '../../router.js'
 import { changed, loadPages, store, wikiIndex } from '../../store.js'
@@ -67,6 +68,27 @@ const yamlError = ref('')
 let types = {}
 /** The page as it would be saved. */
 const composed = computed(() => (yamlMode.value ? text.value : composePage(split.value, parsed.value, properties.value, text.value)))
+
+/**
+ * The page's length, counted in its rendering again a moment after typing stops (a long page
+ * takes a while); right away for the page as loaded.
+ */
+const length = ref(null)
+let counting = null
+let counted = false
+watch(composed, (page) => {
+	clearTimeout(counting)
+	const count = () => {
+		counted = page !== ''
+		length.value = describeLength(countWords(renderMarkdown(page, { path: props.path, fileUrl: () => '', pageUrl: () => '', index: wikiIndex() }).html))
+	}
+	if (counted) {
+		counting = setTimeout(count, 400)
+	} else {
+		count()
+	}
+}, { immediate: true })
+onBeforeUnmount(() => clearTimeout(counting))
 
 /**
  * Takes a page's text as the one read: its properties into the panel, its body (or all of it,
@@ -412,6 +434,9 @@ function onFiles(files, pos) {
 				<span class="page-editor__status" role="status" :class="{ 'page-editor__status--failed': status === 'failed' }">
 					{{ statusText }}
 				</span>
+				<span v-if="length" class="page-editor__length" :title="length.time">
+					{{ length.words }}
+				</span>
 				<div
 					v-if="single"
 					class="page-editor__switch"
@@ -570,6 +595,12 @@ function onFiles(files, pos) {
 	white-space: nowrap;
 }
 
+.page-editor__length {
+	padding: 0 8px;
+	color: var(--color-text-maxcontrast);
+	white-space: nowrap;
+}
+
 .page-editor__status--failed {
 	color: var(--color-error-text, var(--color-error));
 }
@@ -653,6 +684,11 @@ function onFiles(files, pos) {
 @media (max-width: 800px) {
 	.page-editor__toolbar {
 		flex-wrap: wrap;
+	}
+
+	/* The row is for the status and Save; the length shows in the view. */
+	.page-editor__length {
+		display: none;
 	}
 
 	/* One row on a phone: the status gives way (cut with an ellipsis), never Save. */

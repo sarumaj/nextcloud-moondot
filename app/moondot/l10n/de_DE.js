@@ -230,9 +230,17 @@ OC.L10N.register(
 			"{count} Eintrag",
 			"{count} Einträge"
 		],
+		"_{count} minute to read_::_{count} minutes to read_": [
+			"{count} Minute Lesezeit",
+			"{count} Minuten Lesezeit"
+		],
 		"_{count} result_::_{count} results_": [
 			"{count} Ergebnis",
 			"{count} Ergebnisse"
+		],
+		"_{count} word_::_{count} words_": [
+			"{count} Wort",
+			"{count} Wörter"
 		],
 		"copy": "Kopie",
 		"copy %d": "Kopie %d",
