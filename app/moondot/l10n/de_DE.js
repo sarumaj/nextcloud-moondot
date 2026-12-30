@@ -210,6 +210,7 @@ OC.L10N.register(
 		"Uploading {name} …": "{name} wird hochgeladen …",
 		"Uploading…": "Wird hochgeladen …",
 		"Wiki": "Wiki",
+		"Wiki pages": "Wiki-Seiten",
 		"Wiki root": "Wiki-Stammordner",
 		"Write the page in Markdown": "Schreiben Sie die Seite in Markdown",
 		"YAML": "YAML",

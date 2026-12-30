@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Moondot\AppInfo;
 
+use OCA\Moondot\Search\PagesProvider;
 use OCP\AppFramework\App;
 use OCP\AppFramework\Bootstrap\IBootContext;
 use OCP\AppFramework\Bootstrap\IBootstrap;
@@ -20,6 +21,7 @@ class Application extends App implements IBootstrap {
 	}
 
 	public function register(IRegistrationContext $context): void {
+		$context->registerSearchProvider(PagesProvider::class);
 	}
 
 	public function boot(IBootContext $context): void {
