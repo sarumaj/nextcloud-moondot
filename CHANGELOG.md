@@ -34,6 +34,11 @@
   (a folder's files and folders counted) and delete into the trash bin; rows are dragged onto
   folders to move them, and files dragged from the computer are uploaded. Uploads never
   overwrite; the page shown follows a rename or move; changes not saved are asked about first.
+- **search:** a search box at the top of the navigation finds pages by name, tag (`#tag` for
+  tags only), alias and content, 250 ms after typing; the results show the folder, the content
+  around the match or the tag that matched, with the match marked; a result opens the page and
+  clears the search; Escape or × clears it; the arrow keys move through the results; the last ten
+  searches whose result was opened are offered when the empty box has the focus.
 
 ### Fixed
 

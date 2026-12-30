@@ -174,6 +174,14 @@ Moondot (checked by `tests/e2e/files.spec.js`):
 | S-9 | "Recent searches" (up to 10, in the browser) with "Clear all" and "×" each, when the empty box has the focus. | keep, only searches whose result was opened |
 | S-4 | Every search reads every page in full.                                                                        | fix: DESIGN.md, Search                      |
 
+Moondot (checked by `tests/e2e/search.spec.js`):
+
+![Moondot: a content hit, marked](parity/moondot-search.png)
+
+![Moondot: a tag search](parity/moondot-search-tag.png)
+
+![Moondot: recent searches](parity/moondot-search-recent.png)
+
 ## Phone
 
 ![A phone](parity/upstream-12-mobile.png)

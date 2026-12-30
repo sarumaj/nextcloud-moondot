@@ -19,9 +19,12 @@ import ViewSwitch from './components/Navigation/ViewSwitch.vue'
 import WikiTree from './components/Navigation/WikiTree.vue'
 import PageView from './components/Page/PageView.vue'
 import ResourceView from './components/ResourceView.vue'
+import SearchBox from './components/Search/SearchBox.vue'
+import SearchResults from './components/Search/SearchResults.vue'
 import { t } from './l10n.js'
 import { isPage } from './paths.js'
 import { target } from './router.js'
+import { search } from './search.js'
 import { loadFolder, loadSettings, reveal, store } from './store.js'
 
 // CodeMirror and the languages are loaded when a page is first edited.
@@ -35,6 +38,9 @@ const selected = computed(() => kind.value === 'folder' ? '' : current.value.pat
 /** The last page shown, for paths relative to it. */
 const lastPage = ref('')
 const loadError = ref('')
+/** The search box has the focus: the recent searches show while it is empty. */
+const searchFocused = ref(false)
+const searching = computed(() => search.query.trim() !== '' || (searchFocused.value && search.query === ''))
 
 watch(current, (value) => {
 	if (kind.value === 'page') {
@@ -67,10 +73,16 @@ onMounted(async () => {
 <template>
 	<NcContent appName="moondot">
 		<NcAppNavigation :aria-label="t('Wiki')">
-			<RootBlock />
+			<template v-if="store.settings.root" #search>
+				<SearchBox @focus="searchFocused = $event" />
+			</template>
+			<RootBlock v-show="!searching" />
 			<template v-if="store.settings.root">
-				<ViewSwitch />
-				<WikiTree :selected="selected" />
+				<SearchResults v-if="searching" :recentShown="searchFocused" @leave="searchFocused = false" />
+				<template v-else>
+					<ViewSwitch />
+					<WikiTree :selected="selected" />
+				</template>
 			</template>
 		</NcAppNavigation>
 		<NcAppContent>

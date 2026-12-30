@@ -152,6 +152,14 @@ The snippet is plain text (frontmatter and Markdown markup are not stripped, as 
 Wiki) with the match's offsets, so that the browser can highlight it without HTML from the
 server.
 
+In the browser the box is `NcAppNavigationSearch`; while it holds a query, the results take the
+tree's place (the tree's state is kept). Each key restarts a 250 ms wait; a new query aborts the
+request of the last one, and only the newest answer is shown. The snippet comes as `before`,
+`match`, `after` and is shown as text with the match in `<mark>`; a name or tag match is marked
+in the name or the tag. Opening a result remembers its query (the last ten, in `localStorage`)
+and clears the box; with the empty box focused the remembered queries are offered instead of
+the tree.
+
 `FrontmatterReader` reads only what the search needs: the block between the first two `---`
 lines, the keys `tags`, `tag`, `aliases`, `alias`, as a block list, a flow list or a string
 (split at commas, and tags also at spaces; a leading `#` dropped). It is not a YAML parser and
@@ -170,6 +178,8 @@ when a page needs them, in chunks of their own.
 | `store/wiki.js`             | Root, tree state, open page, edit state; no Vuex/Pinia needed.    |
 | `api.js`                    | The calls above; one place for URLs and error messages.           |
 | `components/Navigation/*`   | Search box, root block, view switch, tree (`TreeItem.vue`).       |
+| `components/Search/*`       | The search box, its results and the recent searches.              |
+| `search.js`                 | The query, its results (newest answer wins), recent searches.     |
 | `components/Page/*`         | Toolbar and breadcrumbs, view, table of contents, prev/next.      |
 | `components/Editor/*`       | CodeMirror, formatting bar, layouts, preview.                     |
 | `components/Properties/*`   | The properties panel and one field component per type.            |
