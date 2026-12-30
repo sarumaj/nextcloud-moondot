@@ -53,6 +53,10 @@ export const api = {
  */
 export function davUrl(root, path) {
 	const uid = getCurrentUser()?.uid ?? ''
+	// '.' and '..' stay as they are when encoded, and the browser would follow them out of the root.
+	if (path.split('/').some((segment) => segment === '.' || segment === '..')) {
+		throw new Error(`Not a wiki path: ${path}`)
+	}
 	const segments = [...root.split('/'), ...path.split('/')].filter(Boolean).map(encodeURIComponent)
 	return `${generateRemoteUrl(`dav/files/${encodeURIComponent(uid)}`)}/${segments.join('/')}`
 }

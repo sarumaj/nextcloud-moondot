@@ -174,6 +174,7 @@ when a page needs them, in chunks of their own.
 | `components/Editor/*`       | CodeMirror, formatting bar, layouts, preview.                     |
 | `components/Properties/*`   | The properties panel and one field component per type.            |
 | `components/Dialogs/*`      | Create, rename, move, delete, unsaved changes, properties.        |
+| `files/*.js`                | The file actions (`actions.js`), their names and menus (pure).    |
 | `components/FolderView.vue` | A folder's entries in the main area.                              |
 | `markdown/render.js`        | marked, the heading ids, image and link rewriting, DOMPurify.     |
 | `markdown/toc.js`           | The table of contents from the same heading ids as the render.    |
@@ -195,6 +196,17 @@ to nothing. The pane is `NcAppNavigation`'s: on a phone it is a drawer with the 
 Folders load when opened; the open folders are kept in `localStorage` per wiki root, so a
 reload or a deep link opens the tree where it was. The right-click menu and the row's `⋯` menu
 are the same `NcActions` list.
+
+**Managing files:** a row is a box holding the row's button (chevron, icon, name) and its `⋯`
+menu, so no button sits in a button. The menu's actions per kind and permission are a pure list
+(`files/menu.js`); the actions (`files/actions.js`) ask in a dialog, call the API, then reload
+the loaded folders, move the open folders along (`store.renamed`) and replace the URL when the
+item shown moved. Before an item holding the page being edited moves or goes, the unsaved
+changes dialog asks. Uploads (the create menu, a row's menu, files dragged from the computer,
+folders walked with `webkitGetAsEntry`) make the folders first and send each file with
+`If-None-Match: *`; taken names are reported, never overwritten. Dragging a row sets the
+dragged entry in the store; a folder row accepts it unless it is the folder itself or below
+it, and opens after 700 ms of hovering.
 
 #### Rendering
 

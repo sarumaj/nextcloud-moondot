@@ -4,12 +4,15 @@
 -->
 <script setup>
 import { mdiChevronDown, mdiChevronRight } from '@mdi/js'
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
+import EntryActions from './EntryActions.vue'
+import { dropInto, droppedFiles, uploadInto } from '../../files/actions.js'
+import { moveProblem } from '../../files/names.js'
 import { kindIcons } from '../../icons.js'
 import { t } from '../../l10n.js'
-import { store } from '../../store.js'
+import { store, toggleFolder } from '../../store.js'
 
 /**
  * One row of the tree and, for an open folder, its children. The row is as wide as the
@@ -35,27 +38,126 @@ function click() {
 	}
 	emit('open', props.entry)
 }
+
+/** The row's menu: its `⋯` button, or a right click on the row. */
+const menuOpen = ref(false)
+function contextMenu(event) {
+	event.preventDefault()
+	menuOpen.value = true
+}
+
+// Drag and drop (parity M-9): a row is dragged to a folder to move it there; files dropped
+// from the computer are uploaded into it. A closed folder opens after 700 ms of hovering.
+const DRAG_TYPE = 'application/x-moondot-path'
+const dropTarget = ref(false)
+let openTimer = null
+
+/** @param {DragEvent} event */
+function dragStart(event) {
+	event.dataTransfer.setData(DRAG_TYPE, props.entry.path)
+	event.dataTransfer.setData('text/plain', props.entry.path)
+	event.dataTransfer.effectAllowed = 'move'
+	store.dragging = props.entry
+}
+
+function dragEnd() {
+	store.dragging = null
+}
+
+/** @param {DragEvent} event whether it is a drag of a row or of files (else not ours) */
+function recognised(event) {
+	const types = [...(event.dataTransfer?.types ?? [])]
+	return types.includes(DRAG_TYPE) || types.includes('Files')
+}
+
+/** @param {DragEvent} event */
+function acceptable(event) {
+	if (!isFolder.value || !props.entry.permissions?.create) {
+		return false
+	}
+	const types = [...(event.dataTransfer?.types ?? [])]
+	if (types.includes(DRAG_TYPE)) {
+		return store.dragging !== null && moveProblem(store.dragging.path, props.entry.path) === ''
+	}
+	return types.includes('Files')
+}
+
+/** @param {DragEvent} event */
+function dragOver(event) {
+	if (!recognised(event)) {
+		return
+	}
+	// Not on to the tree, which would take it into the root.
+	event.stopPropagation()
+	if (!acceptable(event)) {
+		event.dataTransfer.dropEffect = 'none'
+		return
+	}
+	event.preventDefault()
+	event.dataTransfer.dropEffect = [...event.dataTransfer.types].includes('Files') ? 'copy' : 'move'
+	if (!dropTarget.value) {
+		dropTarget.value = true
+		if (!open.value) {
+			openTimer = setTimeout(() => toggleFolder(props.entry.path), 700)
+		}
+	}
+}
+
+function dragLeave() {
+	dropTarget.value = false
+	clearTimeout(openTimer)
+}
+
+/** @param {DragEvent} event */
+async function drop(event) {
+	if (!recognised(event)) {
+		return
+	}
+	event.preventDefault()
+	event.stopPropagation()
+	dragLeave()
+	if (!acceptable(event)) {
+		return
+	}
+	if ([...event.dataTransfer.types].includes(DRAG_TYPE)) {
+		const dragged = store.dragging
+		store.dragging = null
+		await dropInto(dragged, props.entry.path)
+	} else {
+		await uploadInto(props.entry.path, await droppedFiles(event.dataTransfer))
+	}
+}
+
+onBeforeUnmount(() => clearTimeout(openTimer))
 </script>
 
 <template>
 	<li class="tree-item" :data-path="entry.path" role="none">
-		<button
-			type="button"
+		<div
 			class="tree-item__row"
-			:class="{ 'tree-item__row--active': active, 'tree-item__row--folder': isFolder }"
+			:class="{ 'tree-item__row--active': active, 'tree-item__row--folder': isFolder, 'tree-item__row--drop': dropTarget }"
 			:style="{ '--level': Math.min(level, 8) }"
 			:title="entry.name"
 			role="treeitem"
 			:aria-expanded="isFolder ? open : undefined"
 			:aria-current="active ? 'page' : undefined"
-			@click="click">
-			<span class="tree-item__chevron" aria-hidden="true">
-				<NcIconSvgWrapper v-if="isFolder" :path="open ? mdiChevronDown : mdiChevronRight" :size="16" />
-			</span>
-			<NcIconSvgWrapper class="tree-item__icon" :path="kindIcons[entry.kind] ?? kindIcons.file" :size="18" />
-			<span class="tree-item__name">{{ entry.name }}</span>
-			<NcLoadingIcon v-if="open && children?.loading" :size="16" />
-		</button>
+			:draggable="entry.permissions?.delete ? 'true' : 'false'"
+			@contextmenu="contextMenu"
+			@dragstart="dragStart"
+			@dragend="dragEnd"
+			@dragover="dragOver"
+			@dragleave="dragLeave"
+			@drop="drop">
+			<button type="button" class="tree-item__main" @click="click">
+				<span class="tree-item__chevron" aria-hidden="true">
+					<NcIconSvgWrapper v-if="isFolder" :path="open ? mdiChevronDown : mdiChevronRight" :size="16" />
+				</span>
+				<NcIconSvgWrapper class="tree-item__icon" :path="kindIcons[entry.kind] ?? kindIcons.file" :size="18" />
+				<span class="tree-item__name">{{ entry.name }}</span>
+				<NcLoadingIcon v-if="open && children?.loading" :size="16" />
+			</button>
+			<EntryActions v-model:open="menuOpen" :entry="entry" class="tree-item__actions" />
+		</div>
 		<ul v-if="open && children" class="tree-item__children" role="group">
 			<li
 				v-if="children.error"
@@ -91,27 +193,60 @@ function click() {
 
 .tree-item__row {
 	display: flex;
-	gap: 4px;
 	align-items: center;
 	width: 100%;
 	min-width: 0;
 	height: var(--default-clickable-area, 34px);
+	border-radius: var(--border-radius-element, 8px);
+	color: var(--color-main-text);
+}
+
+.tree-item__main {
+	display: flex;
+	flex: 1 1 auto;
+	gap: 4px;
+	align-items: center;
+	min-width: 0;
+	height: 100%;
 	min-height: auto;
 	margin: 0;
-	padding: 0 8px 0 calc(4px + var(--level) * 16px);
+	padding: 0 4px 0 calc(4px + var(--level) * 16px);
 	border: none;
 	border-radius: var(--border-radius-element, 8px);
 	background: transparent;
-	color: var(--color-main-text);
-	font-weight: normal;
+	color: inherit;
+	font-weight: inherit;
 	line-height: normal;
 	text-align: start;
 	cursor: pointer;
 }
 
 .tree-item__row:hover,
-.tree-item__row:focus-visible {
+.tree-item__row:focus-within {
 	background: var(--color-background-hover);
+}
+
+.tree-item__row--drop {
+	outline: 2px solid var(--color-primary-element);
+	outline-offset: -2px;
+}
+
+/* The menu button shows on hover and focus (and while open), always on touch screens. */
+.tree-item__actions {
+	flex: 0 0 auto;
+	opacity: 0;
+}
+
+.tree-item__row:hover .tree-item__actions,
+.tree-item__row:focus-within .tree-item__actions,
+.tree-item__actions:has([aria-expanded='true']) {
+	opacity: 1;
+}
+
+@media (hover: none) {
+	.tree-item__actions {
+		opacity: 1;
+	}
 }
 
 .tree-item__row--active {

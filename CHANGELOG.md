@@ -27,6 +27,13 @@
   in any way; link autocomplete for pages and headings; pasted or dropped files uploaded into an
   `attachments` folder beside the page and linked.
 - **view:** footnotes (`[^1]`) are rendered, with links to them and back.
+- **files:** pages, folders and files are managed in the tree: a "+" menu and each row's menu
+  (its `⋯` button or a right click) create pages and folders (in a folder chosen in the dialog),
+  upload files and whole folders, rename (a page keeps `.md`), copy the path or a Markdown link,
+  move (never a folder into itself), duplicate, download (a folder as a ZIP), show the properties
+  (a folder's files and folders counted) and delete into the trash bin; rows are dragged onto
+  folders to move them, and files dragged from the computer are uploaded. Uploads never
+  overwrite; the page shown follows a rename or move; changes not saved are asked about first.
 
 ### Fixed
 
