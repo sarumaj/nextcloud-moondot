@@ -24,6 +24,10 @@ Choose the folder in the app; nothing else needs setting up.]]></description>
     <website>https://git.ciepiela.org/dawid/nextcloud-moondot</website>
     <bugs>https://git.ciepiela.org/dawid/nextcloud-moondot/issues</bugs>
     <repository>https://git.ciepiela.org/dawid/nextcloud-moondot</repository>
+    <screenshot>https://git.ciepiela.org/dawid/nextcloud-moondot/media/branch/main/screenshots/page.png</screenshot>
+    <screenshot>https://git.ciepiela.org/dawid/nextcloud-moondot/media/branch/main/screenshots/editor.png</screenshot>
+    <screenshot>https://git.ciepiela.org/dawid/nextcloud-moondot/media/branch/main/screenshots/properties.png</screenshot>
+    <screenshot>https://git.ciepiela.org/dawid/nextcloud-moondot/media/branch/main/screenshots/search.png</screenshot>
     <dependencies>
         <php min-version="8.2"/>
         <nextcloud min-version="32" max-version="36"/>

@@ -2,5 +2,29 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
     "local>dawid/renovate-config"
+  ],
+  "packageRules": [
+    {
+      "description": "Playwright's npm package and Microsoft's image with its browsers (tests/e2e/run.sh) in one pull request: run.sh refuses an image of another version",
+      "matchPackageNames": [
+        "@playwright/test",
+        "mcr.microsoft.com/playwright"
+      ],
+      "groupName": "Playwright"
+    }
+  ],
+  "customManagers": [
+    {
+      "description": "The Playwright image of the end-to-end tests (tests/e2e/run.sh, image=...)",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^tests/e2e/run\\.sh$/"
+      ],
+      "matchStrings": [
+        "image=\"(?<depName>mcr\\.microsoft\\.com/playwright):(?<currentValue>v\\d+\\.\\d+\\.\\d+-noble)\""
+      ],
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "regex:^v(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)(?<compatibility>-noble)$"
+    }
   ]
 }
