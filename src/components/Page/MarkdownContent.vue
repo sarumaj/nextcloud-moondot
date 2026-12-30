@@ -6,15 +6,15 @@
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { newPage } from '../../files/actions.js'
-import { freeSvgImages, highlightCode, loadSvgImages, renderDiagrams } from '../../markdown/enhance.js'
+import { freeSvgImages, highlightCode, loadSvgImages, renderDiagrams, renderMath } from '../../markdown/enhance.js'
 import { basename, pageTitle, parent } from '../../paths.js'
 import { routeTo } from '../../router.js'
 import { store } from '../../store.js'
 
 /**
  * A rendered page (HTML from markdown/render.js, already sanitised): code highlighted,
- * diagrams drawn, again when Nextcloud's theme switches; links to pages open in the app,
- * '#heading' links scroll; a wikilink to a page not written yet offers to create it.
+ * math drawn, diagrams drawn (again when Nextcloud's theme switches); links to pages open in
+ * the app, '#heading' links scroll; a wikilink to a page not written yet offers to create it.
  */
 const props = defineProps({
 	html: { type: String, required: true },
@@ -28,7 +28,7 @@ let observer = null
 async function enhance() {
 	await nextTick()
 	if (article.value) {
-		await Promise.all([highlightCode(article.value), loadSvgImages(article.value)])
+		await Promise.all([highlightCode(article.value), loadSvgImages(article.value), renderMath(article.value)])
 		await renderDiagrams(article.value)
 	}
 }

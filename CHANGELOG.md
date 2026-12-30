@@ -71,6 +71,9 @@
   (`![[photo.png|300]]`); a link to no page is fainter and creates the page on a click. The
   editor completes page names after `[[`, images after `![[` and headings after `#`. `GET pages`
   lists the wiki's images too.
+- **view:** math with KaTeX: `$…$` in the text and `$$…$$` displayed, by Obsidian's rules (a
+  price such as "$5 and $6" stays text, `\$` is a dollar sign); KaTeX and its fonts are loaded
+  only for pages with a formula; a formula with an error shows its source in red.
 
 ### Fixed
 

@@ -2,15 +2,21 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 /**
- * What a rendered page gets after it is in the DOM: highlighted code (highlight.js) and
- * Mermaid diagrams, both loaded when a page first needs them. Diagrams are cached by theme
- * and source, so a re-render (the preview while typing) draws only what changed.
+ * What a rendered page gets after it is in the DOM: highlighted code (highlight.js), math
+ * (KaTeX) and Mermaid diagrams, each loaded when a page first needs it. Diagrams are cached by
+ * theme and source, formulas by source, so a re-render (the preview while typing) draws only
+ * what changed.
  */
 
 let highlighter = null
 let mermaidModule = null
 const diagrams = new Map()
 let counter = 0
+/** @type {Promise<import('katex')>|null} */
+let katexLoading = null
+/** KaTeX's HTML by display mode and source (null: the formula has an error, with its message). */
+const formulas = new Map()
+const FORMULA_CACHE = 500
 
 /** Whether Nextcloud shows its dark theme (from the page's background, as themes vary). */
 export function isDark() {
@@ -39,6 +45,81 @@ export async function highlightCode(root) {
 			: highlighter.highlightAuto(code)
 		block.innerHTML = result.value
 		block.classList.add('hljs')
+	}
+}
+
+/**
+ * KaTeX's script and style sheet (with its fonts beside it): the style sheet is added to the
+ * document once, when the first formula is drawn.
+ */
+function loadKatex() {
+	katexLoading ??= Promise.all([
+		import('katex'),
+		import('katex/dist/katex.min.css?inline'),
+	]).then(([katex, css]) => {
+		const style = document.createElement('style')
+		style.dataset.moondot = 'katex'
+		style.textContent = css.default
+		document.head.append(style)
+		return katex.default
+	}).catch((error) => {
+		katexLoading = null
+		throw error
+	})
+	return katexLoading
+}
+
+/**
+ * Draws the formulas of markdown/math.js's placeholders with KaTeX. KaTeX trusts no command
+ * that makes links, classes or styles of the page's choosing (`trust: false`); a formula it
+ * cannot read keeps its source, marked as an error with KaTeX's message as its title. The
+ * formulas take the text's colour, so a theme switch needs no redraw.
+ *
+ * @param {HTMLElement} root
+ */
+export async function renderMath(root) {
+	const blocks = [...root.querySelectorAll('.moondot-math[data-tex]:not([data-drawn])')]
+	if (blocks.length === 0) {
+		return
+	}
+	let katex
+	try {
+		katex = await loadKatex()
+	} catch {
+		return
+	}
+	for (const block of blocks) {
+		const tex = safeDecode(block.dataset.tex ?? '')
+		const displayMode = block.classList.contains('moondot-math--display')
+		const key = `${displayMode ? '$$' : '$'}${tex}`
+		let drawn = formulas.get(key)
+		if (drawn === undefined) {
+			try {
+				drawn = { html: katex.renderToString(tex, { displayMode, throwOnError: true, trust: false, strict: 'ignore', output: 'htmlAndMathml' }) }
+			} catch (error) {
+				drawn = { html: null, error: error instanceof Error ? error.message : String(error) }
+			}
+			if (formulas.size >= FORMULA_CACHE) {
+				formulas.delete(formulas.keys().next().value)
+			}
+			formulas.set(key, drawn)
+		}
+		if (drawn.html === null) {
+			block.classList.add('moondot-math--error')
+			block.title = drawn.error
+		} else {
+			block.innerHTML = drawn.html
+		}
+		block.dataset.drawn = ''
+	}
+}
+
+/** @param {string} s */
+function safeDecode(s) {
+	try {
+		return decodeURIComponent(s)
+	} catch {
+		return s
 	}
 }
 

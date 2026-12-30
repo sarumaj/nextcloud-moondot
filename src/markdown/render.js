@@ -8,6 +8,7 @@ import { bodyOf } from '../frontmatter/split.js'
 import { isPage, resolve } from '../paths.js'
 import { callouts } from './callouts.js'
 import { escapeAttribute, escapeHtml } from './escape.js'
+import { math } from './math.js'
 import { createSlugger } from './slug.js'
 import { wikilinks } from './wikilinks.js'
 
@@ -34,6 +35,8 @@ const EXTERNAL = /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i
  *   `<details>`; other blockquotes stay quotes;
  * - Obsidian's wikilinks (`[[Page#Heading|text]]`) and embedded images (`![[photo.png|300]]`),
  *   found by name in `index` (markdown/wikilinks.js), become links and images as below;
+ * - math (`$…$`, `$$…$$`, markdown/math.js) becomes placeholders (`.moondot-math[data-tex]`,
+ *   URI-encoded) that show the source until KaTeX draws them;
  * - ```mermaid fences become placeholders (`.moondot-mermaid[data-source]`, URI-encoded) and other fences
  *   `<pre><code class="language-x">`, highlighted later (highlight.js is loaded on demand);
  * - relative images become WebDAV URLs of the wiki's files; relative links to pages get
@@ -60,6 +63,7 @@ export function renderMarkdown(text, { path, fileUrl, pageUrl, footnotes = 'Foot
 	marked.use(markedFootnote({ description: footnotes }))
 	marked.use(callouts())
 	marked.use(wikilinks({ path, index }))
+	marked.use(math())
 	marked.use({
 		renderer: {
 			heading({ tokens, depth }) {
