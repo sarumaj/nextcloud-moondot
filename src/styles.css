@@ -149,7 +149,7 @@
 	gap: 8px;
 	align-items: center;
 	font-weight: 600;
-	color: color-mix(in srgb, rgb(var(--moondot-callout-color)) 75%, var(--color-main-text));
+	color: color-mix(in srgb, rgb(var(--moondot-callout-color)) 50%, var(--color-main-text));
 }
 
 .moondot-callout__title::before {
@@ -159,6 +159,11 @@
 	background: currentColor;
 	content: "";
 	mask: var(--moondot-callout-icon) center / contain no-repeat;
+}
+
+.moondot-callout__label {
+	min-width: 0;
+	overflow-wrap: anywhere;
 }
 
 summary.moondot-callout__title {

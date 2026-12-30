@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Dawid Ciepiela
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { Tokenizer } from 'marked'
+
 /**
  * Obsidian's callouts: a blockquote whose first line is `[!type]`, optionally followed by `+`
  * (foldable, open) or `-` (foldable, closed) and a title. The rest of the quote is the content.
@@ -28,67 +30,19 @@ const TYPES = {
 	quote: ['cite'],
 }
 
-const CANONICAL = new Map(Object.entries(TYPES).flatMap(([type, aliases]) => [type, ...aliases].map((name) => [name, type])))
-
-/** `[!type]`, `[!type|metadata]`, then `+` or `-`, then the title after spaces. */
-const HEADER = /^\[!([^\]|\s]+)(?:\|[^\]\n]*)?\]([+-]?)(?=[ \t]|\n|$)[ \t]*/
+const KINDS = new Map(Object.entries(TYPES).flatMap(([type, aliases]) => [type, ...aliases].map((name) => [name, type])))
 
 /**
- * @typedef {object} Callout
- * @property {string} type the type as written, lower case (`faq`)
- * @property {string} kind the type it looks like (`question`; `note` for unknown types)
- * @property {'' | '+' | '-'} fold `+` foldable and open, `-` foldable and closed
- * @property {object[]} title the inline tokens of the title (empty: none given)
- * @property {object[]} body the inline tokens of the first paragraph's other lines
- * @property {object[]} rest the quote's other block tokens
+ * A callout's first line: the quote marker, `[!type]` or `[!type|metadata]`, `+` or `-`, then
+ * the title after spaces. Groups: the marker, the type, the fold, the title.
  */
+const HEADER = /^( {0,3}>[ \t]?)\[!([^\]|\s]+)(?:\|[^\]\n]*)?\]([+-]?)(?:[ \t]+([^\n]*))?$/
 
 /**
- * The callout a blockquote token is, or null when it is a plain quote.
- *
- * Works on marked's tokens, so the title and content keep their inline Markdown and the page's
- * reference links: the header is cut from the first paragraph's leading text tokens, the title
- * runs to the paragraph's first line break.
- *
- * @param {{tokens: object[]}} quote marked's blockquote token
- * @return {Callout | null}
+ * Stands for the header line while marked reads the quote: an HTML block of its own, so the
+ * lines after it are read as they are (`---` a rule, not the underline of a heading).
  */
-export function calloutOf(quote) {
-	const [first, ...rest] = quote.tokens ?? []
-	if (first?.type !== 'paragraph' || !Array.isArray(first.tokens)) {
-		return null
-	}
-	const inline = first.tokens
-	let lead = 0
-	let leading = ''
-	while (lead < inline.length && inline[lead].type === 'text') {
-		leading += inline[lead].text
-		lead++
-	}
-	const match = HEADER.exec(leading)
-	if (!match) {
-		return null
-	}
-	const tokens = dropChars(inline, match[0].length)
-	const cut = lineBreak(tokens)
-	const title = tokens.slice(0, cut.index)
-	if (cut.before !== null) {
-		title.push(cut.before)
-	}
-	const body = tokens.slice(cut.index + 1)
-	if (cut.after !== null) {
-		body.unshift(cut.after)
-	}
-	const type = match[1].toLowerCase()
-	return {
-		type,
-		kind: CANONICAL.get(type) ?? 'note',
-		fold: /** @type {'' | '+' | '-'} */ (match[2]),
-		title: isBlank(title) ? [] : title,
-		body: isBlank(body) ? [] : body,
-		rest,
-	}
-}
+const PLACEHOLDER = '<!-- moondot-callout -->'
 
 /**
  * The title a callout without one shows: its type as written, in title case (as Obsidian).
@@ -99,56 +53,74 @@ export function defaultTitle(type) {
 	return type.charAt(0).toUpperCase() + type.slice(1)
 }
 
-/**
- * The tokens without their first `count` characters (all in leading text tokens).
- *
- * @param {object[]} tokens
- * @param {number} count
- */
-function dropChars(tokens, count) {
-	const out = [...tokens]
-	while (count > 0 && out.length > 0) {
-		const text = out[0].text
-		if (text.length <= count) {
-			count -= text.length
-			out.shift()
-		} else {
-			out[0] = textToken(text.slice(count))
-			count = 0
-		}
-	}
-	return out
+/** @param {string} s */
+function escapeHtml(s) {
+	return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 }
 
 /**
- * Where the first line ends: at a hard break (`br`) or the first newline of a text token, which
- * is split in two.
+ * The marked extension: blockquotes starting with a callout header become `callout` tokens,
+ * rendered as `.moondot-callout` boxes (`<details>` when foldable); other quotes stay quotes.
  *
- * @param {object[]} tokens
- * @return {{index: number, before: object | null, after: object | null}}
+ * The quote is read by marked's own blockquote tokenizer with the header line swapped for a
+ * placeholder, so its extent and content follow marked's rules. The title is read as inline
+ * Markdown on its own (it never runs into the next line) and, as all inline text, after the
+ * whole page, so the page's reference links and footnotes work in it.
+ *
+ * @return {import('marked').MarkedExtension}
  */
-function lineBreak(tokens) {
-	for (let index = 0; index < tokens.length; index++) {
-		const token = tokens[index]
-		if (token.type === 'br') {
-			return { index, before: null, after: null }
-		}
-		if (token.type === 'text' && token.text.includes('\n')) {
-			const at = token.text.indexOf('\n')
-			const before = token.text.slice(0, at)
-			const after = token.text.slice(at + 1)
-			return { index, before: before ? textToken(before) : null, after: after ? textToken(after) : null }
-		}
+export function callouts() {
+	return {
+		tokenizer: {
+			blockquote(src) {
+				const end = src.indexOf('\n')
+				const first = end < 0 ? src : src.slice(0, end)
+				const header = HEADER.exec(first)
+				if (!header) {
+					return false
+				}
+				// The title is queued before the content, so its footnotes are numbered first.
+				const title = (header[4] ?? '').trim()
+				const titleTokens = title === '' ? null : this.lexer.inline(title)
+				const stand = header[1] + PLACEHOLDER
+				const quote = Tokenizer.prototype.blockquote.call(this, stand + src.slice(first.length))
+				if (!quote || quote.tokens[0]?.type !== 'html' || !quote.raw.startsWith(stand)) {
+					const queue = this.lexer.inlineQueue
+					const queued = queue.findIndex((entry) => entry.tokens === titleTokens)
+					if (titleTokens !== null && queued >= 0) {
+						queue.splice(queued, 1)
+					}
+					return false
+				}
+				const type = header[2].toLowerCase()
+				return {
+					type: 'callout',
+					raw: first + quote.raw.slice(stand.length),
+					calloutType: type,
+					kind: KINDS.get(type) ?? 'note',
+					fold: header[3],
+					title: titleTokens,
+					tokens: quote.tokens.slice(1),
+				}
+			},
+		},
+		extensions: [{
+			name: 'callout',
+			level: 'block',
+			childTokens: ['title', 'tokens'],
+			renderer(token) {
+				const heading = token.title === null ? escapeHtml(defaultTitle(token.calloutType)) : this.parser.parseInline(token.title)
+				const content = this.parser.parse(token.tokens)
+				const attributes = `class="moondot-callout moondot-callout--${token.kind}" data-callout="${escapeHtml(token.calloutType)}"`
+				// One element for the title, so its inline parts are not flex items of their own.
+				const label = `<span class="moondot-callout__label">${heading}</span>`
+				const inner = content.trim() === '' ? '' : `<div class="moondot-callout__content">\n${content}</div>\n`
+				if (token.fold === '') {
+					return `<div ${attributes}>\n<div class="moondot-callout__title">${label}</div>\n${inner}</div>\n`
+				}
+				const open = token.fold === '+' ? ' open' : ''
+				return `<details ${attributes}${open}>\n<summary class="moondot-callout__title">${label}</summary>\n${inner}</details>\n`
+			},
+		}],
 	}
-	return { index: tokens.length, before: null, after: null }
-}
-
-/** @param {string} text */
-function textToken(text) {
-	return { type: 'text', raw: text, text, escaped: false }
-}
-
-/** @param {object[]} tokens */
-function isBlank(tokens) {
-	return tokens.every((token) => token.type === 'text' && token.text.trim() === '')
 }

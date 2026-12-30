@@ -6,7 +6,7 @@ import { Marked } from 'marked'
 import markedFootnote from 'marked-footnote'
 import { bodyOf } from '../frontmatter/split.js'
 import { isPage, resolve } from '../paths.js'
-import { calloutOf, defaultTitle } from './callouts.js'
+import { callouts } from './callouts.js'
 import { createSlugger } from './slug.js'
 
 /** Tags a page may not bring into the app's page. */
@@ -52,6 +52,7 @@ export function renderMarkdown(text, { path, fileUrl, pageUrl, footnotes = 'Foot
 	const headings = []
 	const marked = new Marked({ gfm: true, breaks: false })
 	marked.use(markedFootnote({ description: footnotes }))
+	marked.use(callouts())
 	marked.use({
 		renderer: {
 			heading({ tokens, depth }) {
@@ -60,13 +61,6 @@ export function renderMarkdown(text, { path, fileUrl, pageUrl, footnotes = 'Foot
 				const id = slug(plain)
 				headings.push({ level: depth, text: plain, id })
 				return `<h${depth} id="${id}">${inner}</h${depth}>\n`
-			},
-			blockquote(token) {
-				const callout = calloutOf(token)
-				if (callout === null) {
-					return `<blockquote>\n${this.parser.parse(token.tokens)}</blockquote>\n`
-				}
-				return renderCallout(callout, this.parser)
 			},
 			code({ text: code, lang }) {
 				const language = (lang ?? '').trim().split(/\s+/)[0].toLowerCase()
@@ -82,23 +76,6 @@ export function renderMarkdown(text, { path, fileUrl, pageUrl, footnotes = 'Foot
 	const raw = marked.parse(bodyOf(text), { async: false })
 	const html = sanitize(raw, { path, fileUrl, pageUrl })
 	return { html, headings }
-}
-
-/**
- * @param {import('./callouts.js').Callout} callout
- * @param {import('marked').Parser} parser
- */
-function renderCallout({ type, kind, fold, title, body, rest }, parser) {
-	const heading = title.length > 0 ? parser.parseInline(title) : escapeHtml(defaultTitle(type))
-	let content = body.length > 0 ? `<p>${parser.parseInline(body)}</p>\n` : ''
-	content += parser.parse(rest)
-	const attributes = `class="moondot-callout moondot-callout--${kind}" data-callout="${escapeAttribute(type)}"`
-	const inner = content === '' ? '' : `<div class="moondot-callout__content">\n${content}</div>\n`
-	if (fold === '') {
-		return `<div ${attributes}>\n<div class="moondot-callout__title">${heading}</div>\n${inner}</div>\n`
-	}
-	const open = fold === '+' ? ' open' : ''
-	return `<details ${attributes}${open}>\n<summary class="moondot-callout__title">${heading}</summary>\n${inner}</details>\n`
 }
 
 /**
