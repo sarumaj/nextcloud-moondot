@@ -149,6 +149,7 @@ defineExpose({ page, reload: load })
 					v-if="page?.permissions?.update"
 					variant="primary"
 					class="page-view__edit"
+					aria-keyshortcuts="E"
 					:to="routeTo(path, 'item', '', { edit: null })">
 					{{ t('Edit') }}
 				</NcButton>

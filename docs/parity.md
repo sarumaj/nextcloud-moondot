@@ -208,3 +208,13 @@ Moondot (checked by `tests/e2e/search.spec.js`):
 | B-6 | WebDAV URLs are built with `generateUrl`: without pretty URLs images, uploads, moves and downloads fail. | fix                           |
 | R-1 | No routing.                                                                                              | fix: `/apps/moondot/p/<path>` |
 | L-1 | No translations: every text is English in the code.                                                      | fix: `t()`                    |
+
+## Beyond parity: keyboard, print, translations, phones
+
+Moondot (checked by `tests/e2e/polish.spec.js`):
+
+![Moondot: the search on a phone](parity/moondot-phone-search.png)
+
+![Moondot: a page printed](parity/moondot-print.png)
+
+![Moondot: in German](parity/moondot-german.png)

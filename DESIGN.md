@@ -332,7 +332,9 @@ parse, change nothing, write: the same bytes; change one value: only that block 
 ## Localisation
 
 Every text goes through `t('moondot', …)` and `n()` (`@nextcloud/l10n`), dates through the
-user's locale. The app ships in English first; translations come in `l10n/`.
+user's locale. The app ships in English, German (informal, as Nextcloud's `de`) and Polish,
+in `app/moondot/l10n/` (Nextcloud's `.js` and `.json` per language); `tests/js/l10n.test.js`
+fails when a text has no translation or a translation loses a placeholder.
 
 ## Tests
 

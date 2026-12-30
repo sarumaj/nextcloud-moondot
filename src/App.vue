@@ -4,8 +4,8 @@
 -->
 <script setup>
 import { emit } from '@nextcloud/event-bus'
-import { computed, defineAsyncComponent, onMounted, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import NcAppContent from '@nextcloud/vue/components/NcAppContent'
 import NcAppNavigation from '@nextcloud/vue/components/NcAppNavigation'
 import NcContent from '@nextcloud/vue/components/NcContent'
@@ -24,14 +24,16 @@ import SearchBox from './components/Search/SearchBox.vue'
 import SearchResults from './components/Search/SearchResults.vue'
 import { t } from './l10n.js'
 import { isPage } from './paths.js'
-import { target } from './router.js'
+import { routeTo, target } from './router.js'
 import { search, setQuery } from './search.js'
+import { shortcutFor } from './shortcuts.js'
 import { loadFolder, loadSettings, reveal, store } from './store.js'
 
 // CodeMirror and the languages are loaded when a page is first edited.
 const PageEditor = defineAsyncComponent(() => import('./components/Editor/PageEditor.vue'))
 
 const route = useRoute()
+const router = useRouter()
 const current = computed(() => target(route))
 const kind = computed(() => current.value.type === 'folder' ? 'folder' : isPage(current.value.path) ? 'page' : 'resource')
 const editing = computed(() => 'edit' in route.query)
@@ -74,6 +76,32 @@ function searchTag(tag) {
 		emit('toggle-navigation', { open: true })
 	}
 }
+
+/** The page shown may be edited: its view shows the Edit button. */
+const editable = () => !!document.querySelector('.page-view__edit')
+
+/** @param {KeyboardEvent} event */
+async function onKey(event) {
+	const shortcut = shortcutFor(event, { editing: editing.value, page: kind.value === 'page' && editable() })
+	if (!shortcut) {
+		return
+	}
+	event.preventDefault()
+	if (shortcut === 'edit') {
+		router.push(routeTo(current.value.path, 'item', '', { edit: null }))
+	} else if (shortcut === 'leave') {
+		router.push(routeTo(current.value.path))
+	} else {
+		// A closed navigation (a phone's drawer, or closed by its toggle) is inert: opened first.
+		if (document.querySelector('#app-navigation-vue')?.hasAttribute('inert')) {
+			emit('toggle-navigation', { open: true })
+			await nextTick()
+		}
+		document.querySelector('.search-box input')?.focus()
+	}
+}
+onMounted(() => window.addEventListener('keydown', onKey))
+onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
 onMounted(async () => {
 	try {

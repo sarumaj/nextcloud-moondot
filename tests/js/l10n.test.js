@@ -1,0 +1,64 @@
+// SPDX-FileCopyrightText: 2026 Dawid Ciepiela
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+
+// Every text of the app (t() and n() in src/, $this->l->t() in lib/) has its German and Polish
+// translation, with the same placeholders.
+const root = join(__dirname, '..', '..')
+
+function files(dir) {
+	return readdirSync(dir).flatMap((name) => {
+		const path = join(dir, name)
+		return statSync(path).isDirectory() ? files(path) : /\.(js|vue|php)$/.test(name) ? [path] : []
+	})
+}
+
+/** A string literal's text: its escapes undone. */
+function literal(text) {
+	return text.replace(/\\(.)/g, '$1')
+}
+
+function texts() {
+	const found = new Set()
+	const single = /(?<![\w.])(?:t|\$this->l->t|\$l->t)\(\s*(['"])((?:\\.|(?!\1).)*)\1/g
+	const plural = /(?<![\w.])n\(\s*(['"])((?:\\.|(?!\1).)*)\1\s*,\s*(['"])((?:\\.|(?!\3).)*)\3/g
+	for (const file of [...files(join(root, 'src')), ...files(join(root, 'app', 'moondot', 'lib'))]) {
+		const source = readFileSync(file, 'utf8')
+		for (const match of source.matchAll(single)) {
+			found.add(literal(match[2]))
+		}
+		for (const match of source.matchAll(plural)) {
+			found.add(`_${literal(match[2])}_::_${literal(match[4])}_`)
+		}
+	}
+	return [...found]
+}
+
+const placeholders = (text) => [...String(text).matchAll(/\{\w+\}|%[sd]/g)].map((m) => m[0]).sort()
+
+describe.each(['de', 'pl'])('%s', (language) => {
+	const bundle = JSON.parse(readFileSync(join(root, 'app', 'moondot', 'l10n', `${language}.json`), 'utf8'))
+	const script = readFileSync(join(root, 'app', 'moondot', 'l10n', `${language}.js`), 'utf8')
+
+	it('translates every text', () => {
+		const all = texts()
+		expect(all.length).toBeGreaterThan(100)
+		expect(all.filter((text) => !(text in bundle.translations))).toEqual([])
+	})
+
+	it('keeps the placeholders', () => {
+		for (const [text, translation] of Object.entries(bundle.translations)) {
+			for (const form of [translation].flat()) {
+				expect(placeholders(form), text).toEqual(placeholders(text.replace(/^_(.*)_::_.*_$/, '$1')))
+			}
+		}
+	})
+
+	it('has the same texts in the .js as in the .json', () => {
+		const registered = JSON.parse(script.slice(script.indexOf('{'), script.lastIndexOf('}') + 1))
+		expect(registered).toEqual(bundle.translations)
+	})
+})
