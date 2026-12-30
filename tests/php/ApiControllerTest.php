@@ -75,6 +75,7 @@ class ApiControllerTest extends FilesTestCase {
 		$this->assertSame('/Notes/Wiki', $this->values['wiki_root'], 'nothing stored when the layout is refused');
 		$this->assertSame(200, $controller->delete('New.md')->getStatus());
 		$this->assertSame(['Home.md'], $controller->pages()->getData()['pages']);
+		$this->assertSame([], $controller->pages()->getData()['images']);
 	}
 
 	public function testSignedOut(): void {

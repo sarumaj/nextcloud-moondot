@@ -42,7 +42,7 @@ watch(current, async (value) => {
 		return
 	}
 	if (value.kind === 'create') {
-		name.value = ''
+		name.value = value.name ?? ''
 		folder.value = value.folder
 	} else if (value.kind === 'rename') {
 		name.value = value.entry.name

@@ -7,7 +7,9 @@ import markedFootnote from 'marked-footnote'
 import { bodyOf } from '../frontmatter/split.js'
 import { isPage, resolve } from '../paths.js'
 import { callouts } from './callouts.js'
+import { escapeAttribute, escapeHtml } from './escape.js'
 import { createSlugger } from './slug.js'
+import { wikilinks } from './wikilinks.js'
 
 /** Tags a page may not bring into the app's page. */
 const FORBID_TAGS = ['style', 'form', 'button', 'textarea', 'select', 'option', 'iframe', 'frame', 'object', 'embed', 'link', 'meta', 'base', 'dialog', 'template']
@@ -30,6 +32,8 @@ const EXTERNAL = /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i
  * - headings get ids from one slugger, also returned for the table of contents;
  * - Obsidian's callouts (`> [!type]+ Title`) become `.moondot-callout` boxes, foldable ones
  *   `<details>`; other blockquotes stay quotes;
+ * - Obsidian's wikilinks (`[[Page#Heading|text]]`) and embedded images (`![[photo.png|300]]`),
+ *   found by name in `index` (markdown/wikilinks.js), become links and images as below;
  * - ```mermaid fences become placeholders (`.moondot-mermaid[data-source]`, URI-encoded) and other fences
  *   `<pre><code class="language-x">`, highlighted later (highlight.js is loaded on demand);
  * - relative images become WebDAV URLs of the wiki's files; relative links to pages get
@@ -44,15 +48,18 @@ const EXTERNAL = /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i
  * @param {(path: string) => string} options.fileUrl the URL of a wiki file (WebDAV)
  * @param {(path: string) => string} options.pageUrl the app's URL of a page
  * @param {string} [options.footnotes] the footnotes' heading (for screen readers)
+ * @param {import('./wikilinks.js').WikiIndex|null} [options.index] the wiki's pages and images,
+ *   which wikilinks are found in (null while not known)
  * @return {{html: string, headings: Heading[]}}
  */
-export function renderMarkdown(text, { path, fileUrl, pageUrl, footnotes = 'Footnotes' }) {
+export function renderMarkdown(text, { path, fileUrl, pageUrl, footnotes = 'Footnotes', index = null }) {
 	const slug = createSlugger()
 	/** @type {Heading[]} */
 	const headings = []
 	const marked = new Marked({ gfm: true, breaks: false })
 	marked.use(markedFootnote({ description: footnotes }))
 	marked.use(callouts())
+	marked.use(wikilinks({ path, index }))
 	marked.use({
 		renderer: {
 			heading({ tokens, depth }) {
@@ -186,16 +193,6 @@ function plainText(html) {
 	const div = document.createElement('div')
 	div.innerHTML = DOMPurify.sanitize(html)
 	return div.textContent ?? ''
-}
-
-/** @param {string} s */
-export function escapeHtml(s) {
-	return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-}
-
-/** @param {string} s */
-function escapeAttribute(s) {
-	return escapeHtml(s).replace(/"/g, '&quot;')
 }
 
 /**

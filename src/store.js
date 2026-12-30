@@ -26,6 +26,8 @@ export const store = reactive({
 	currentFolder: '',
 	/** @type {string[]|null} every page, tree order (loaded when first needed) */
 	pages: null,
+	/** @type {string[]|null} every image (wikilinks embed them by name), loaded with the pages */
+	images: null,
 	/** The tree entry being dragged in the tree (drag and drop), else null. */
 	dragging: null,
 })
@@ -56,6 +58,7 @@ export async function setRoot(root) {
 	store.settings = await api.setSettings({ root })
 	store.folders = Object.create(null)
 	store.pages = null
+	store.images = null
 	restoreExpanded()
 	// The same root chosen again does not change the setting: load it here, not by a watcher.
 	await loadFolder('')
@@ -136,19 +139,31 @@ export async function setView(view) {
 }
 
 /**
- * Every page, for previous and next; forgotten when files change.
+ * Every page, for previous and next and the wikilinks (with the images); forgotten when files
+ * change.
  */
 export async function loadPages(force = false) {
 	if (store.pages === null || force) {
-		const { pages } = await api.pages()
+		const { pages, images } = await api.pages()
+		store.images = images ?? []
 		store.pages = pages.sort(comparePaths)
 	}
 	return store.pages
 }
 
+/**
+ * The files wikilinks are found in, or null while they are not loaded (loadPages()).
+ *
+ * @return {import('./markdown/wikilinks.js').WikiIndex|null}
+ */
+export function wikiIndex() {
+	return store.pages === null || store.images === null ? null : { pages: store.pages, images: store.images }
+}
+
 /** After a create, move, copy or delete: the tree and the pages again. */
 export async function changed() {
 	store.pages = null
+	store.images = null
 	await reloadFolders()
 }
 

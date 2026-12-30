@@ -15,10 +15,13 @@ edit them in Obsidian or any other editor, and share them like any other file.
   button works. Long names are cut short, so they never push the navigation sideways.
 - **Pages:** GitHub Flavored Markdown with tables, task lists, footnotes, highlighted code,
   Mermaid diagrams, Obsidian's callouts (also foldable), images from the wiki and links between
-  pages, in Nextcloud's light or dark theme.
+  pages, also Obsidian's wikilinks (`[[Page]]`, `![[image.png]]`), in Nextcloud's light or dark
+  theme. A wikilink to a page not written yet creates it. Renaming a page does not change the
+  links to it.
 - **Editor:** CodeMirror with full Markdown highlighting and five layouts: editor, preview, side
   by side, or the editor above or below the preview. Your layout is remembered, and on a phone
-  one pane shows at a time. It has a formatting bar and link completion for pages and headings.
+  one pane shows at a time. It has a formatting bar and link completion for pages and headings,
+  also after `[[`.
   Files you paste or drop are uploaded into an `attachments` folder beside the page. A page
   changed elsewhere since you opened it is never overwritten unasked.
 - **Properties:** Obsidian's frontmatter (tags, aliases, CSS classes, text, lists, numbers,

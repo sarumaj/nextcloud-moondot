@@ -20,7 +20,7 @@ import { t } from '../../l10n.js'
 import { renderMarkdown, tableOfContents, withoutTitleHeading } from '../../markdown/render.js'
 import { basename, pageTitle } from '../../paths.js'
 import { pageHref, routeTo } from '../../router.js'
-import { store } from '../../store.js'
+import { loadPages, store, wikiIndex } from '../../store.js'
 
 /** A page: its toolbar, title, rendered content, table of contents and previous/next. */
 const props = defineProps({
@@ -43,6 +43,7 @@ const rendered = computed(() => page.value
 			fileUrl: (p) => davUrl(store.settings.root, p),
 			pageUrl: pageHref,
 			footnotes: t('Footnotes'),
+			index: wikiIndex(),
 		}), pageTitle(basename(props.path)))
 	: { html: '', headings: [] })
 const toc = computed(() => tableOfContents(rendered.value.headings))
@@ -57,7 +58,9 @@ async function load() {
 	loading.value = true
 	error.value = ''
 	try {
-		page.value = await api.page(props.path)
+		// The wiki's files too (once), so wikilinks are found at the first render.
+		const [loaded] = await Promise.all([api.page(props.path), loadPages().catch(() => null)])
+		page.value = loaded
 	} catch (e) {
 		page.value = null
 		error.value = e.message

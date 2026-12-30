@@ -65,6 +65,12 @@
 - **view:** Obsidian's callouts (`> [!note] Title`): its types and aliases in their colours and
   icons, any other type drawn as a note, foldable with `+` (open) or `-` (closed), nested; a
   heading in a closed callout is opened when the contents or a link go to it.
+- **view:** Obsidian's wikilinks: `[[Page]]`, `[[Page|text]]`, `[[Page#Heading]]`,
+  `[[Page#^block]]` (to the page) and `[[#Heading]]`, found by name anywhere in the wiki (case
+  ignored, the page's own folder first, then the shortest path); embedded images
+  (`![[photo.png|300]]`); a link to no page is fainter and creates the page on a click. The
+  editor completes page names after `[[`, images after `![[` and headings after `#`. `GET pages`
+  lists the wiki's images too.
 
 ### Fixed
 

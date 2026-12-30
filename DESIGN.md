@@ -5,8 +5,9 @@ Markdown wiki. It takes over the behaviour of [Markdown Wiki][upstream] 0.1.2 (`
 AGPL-3.0-or-later, by João Sacramento), which is recorded in [docs/parity.md](docs/parity.md),
 fixes its bugs, and adds what such a wiki misses: an editor with full Markdown syntax
 highlighting and a choice of layouts, Obsidian's properties (the YAML frontmatter) shown and
-edited as a panel, and the features ranked in [Beyond parity](#beyond-parity). Nothing of
-Obsidian's beyond the properties: no wikilinks, graph, canvas or plugins.
+edited as a panel, and the features ranked in [Beyond parity](#beyond-parity). Of Obsidian's
+syntax beyond the properties it reads wikilinks (decided by the owner on 2026-12-30, see
+[Wikilinks](#wikilinks)); no graph, canvas or plugins.
 
 Moondot is written anew; no code of Markdown Wiki is copied. Its behaviour was studied in a
 running Nextcloud and from its source.
@@ -104,7 +105,7 @@ All under `/apps/moondot/api/v1`, JSON, the CSRF token in the `requesttoken` hea
 | `GET settings`        | `{root, rootName, layout}` (`root`: the path in Files, or `""`).      |
 | `PUT settings`        | `{root}`, `{layout}` or both: sets them; returns as GET.              |
 | `GET tree?path=&all=` | One folder's entries, folders first; `.md` only unless `all=1`.       |
-| `GET pages`           | Every page of the wiki in tree order (previous/next, links).          |
+| `GET pages`           | `{pages, images}`: every page and image of the wiki (links, embeds).  |
 | `GET page?path=`      | `{path, name, content, etag, mtime, permissions}` of a `.md` file.    |
 | `PUT page`            | `{path, content, etag}`: saves if `etag` is the file's; else 409.     |
 | `POST page`           | `{path}`: creates an empty page (409 if the name is taken).           |
@@ -366,6 +367,30 @@ Each slice of the work adds its cases, with screenshots before (Markdown Wiki) a
   packs `app/moondot` with the built `js/` and the licence, and hands that archive to
   `dawid/ci-actions`' `nextcloud-app-release` (signed and on the app store once the store's key
   and token are set).
+
+## Wikilinks
+
+Obsidian's `[[Page]]`, `[[Page|text]]`, `[[Page#Heading]]`, `[[Page#^block]]` and `[[#Heading]]`,
+and the embeds `![[image.png]]` and `![[image.png|300]]`, in the view and the preview
+(`src/markdown/wikilinks.js`, a `marked` extension):
+
+- **Found by name** anywhere in the wiki root, as Obsidian: case ignored, with or without `.md`;
+  `[[Garden/Plan]]` matches the paths ending so; of several matches the one in the linking
+  page's folder wins, then the shortest path. The names are the ones `GET pages` lists (pages
+  and images); other files are linked as written, from the page's folder.
+- **Rendered as ordinary links** from the wiki root (`/Projects/Plan.md#heading`), which the
+  sanitiser's link rewriting turns into the app's links and WebDAV URLs, as written links are.
+  `#Heading` goes to the heading's id (one slug as the page's headings); a block reference
+  (`#^id`) goes to the page, as blocks have no ids here.
+- **A link to no page** is shown fainter; a click opens *New Markdown file* with its name, in
+  the linking page's folder (or the folder it names, when that holds pages).
+- **Embeds:** images are shown, sized by `|width` or `|widthxheight`; an embedded page
+  (`![[Page]]`) is a link for now (transclusion is later).
+- **Editor:** after `[[` the pages by name complete (by path when a name is not unique), after
+  `![[` the images too, after `[[Page#` that page's headings.
+- **Renaming** a page does not change the wikilinks (nor the relative links) to it; that is
+  *Rename-safe links* in [docs/ROADMAP.md](docs/ROADMAP.md). Links by name keep working as long
+  as the name stays. Backlinks, once built, count wikilinks too.
 
 ## Beyond parity
 

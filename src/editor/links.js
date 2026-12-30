@@ -1,11 +1,12 @@
 // SPDX-FileCopyrightText: 2026 Dawid Ciepiela
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { basename, linkDestination, pageTitle, relative } from '../paths.js'
+import { basename, isPage, linkDestination, pageTitle, parent, relative } from '../paths.js'
 
 /**
  * Link autocomplete: after `](` (a link or an image), the wiki's pages as relative links
- * from the page being edited; after `](page.md#` (or `](#`) that page's headings.
+ * from the page being edited; after `](page.md#` (or `](#`) that page's headings. After `[[`
+ * (a wikilink) the pages by name, after `![[` the images too, after `[[Page#` its headings.
  */
 
 /**
@@ -54,6 +55,41 @@ export function headingOptions(headings) {
 }
 
 /**
+ * The wikilink being typed up to the cursor, or null outside one.
+ *
+ * @param {string} line the line up to the cursor
+ * @return {{embed: boolean, target: string, heading: string|null}|null}
+ */
+export function wikilinkContext(line) {
+	const match = /(!?)\[\[([^[\]|#\n]*)(?:#([^[\]|#\n]*))?$/.exec(line)
+	return match ? { embed: match[1] === '!', target: match[2], heading: match[3] ?? null } : null
+}
+
+/**
+ * The completions of wikilink targets: each file by its name (a page without `.md`), or by its
+ * path when another file has the same name, so the link finds it.
+ *
+ * @param {string[]} files wiki paths
+ * @param {string} from the edited page
+ * @param {string} close what follows each (`]]`, or '' when it is there already)
+ * @return {{label: string, detail: string, apply: string}[]}
+ */
+export function wikilinkOptions(files, from, close) {
+	const name = (path) => (isPage(path) ? pageTitle(basename(path)) : basename(path))
+	const count = new Map()
+	for (const path of files) {
+		const key = name(path).toLowerCase()
+		count.set(key, (count.get(key) ?? 0) + 1)
+	}
+	return files
+		.filter((path) => path !== from)
+		.map((path) => {
+			const label = count.get(name(path).toLowerCase()) > 1 ? path.replace(/\.(?:md|markdown)$/i, '') : name(path)
+			return { label, detail: parent(path), apply: label + close }
+		})
+}
+
+/**
  * The CodeMirror completion source.
  *
  * @param {object} options
@@ -61,12 +97,26 @@ export function headingOptions(headings) {
  * @param {() => Promise<string[]>} options.pages every page
  * @param {(destination: string) => Promise<{text: string, id: string}[]>} options.headings
  *   the headings of a typed page destination ('' for the edited page)
+ * @param {() => string[]} options.images every image (once the pages are loaded)
+ * @param {(target: string) => Promise<{text: string, id: string}[]>} options.wikiHeadings the
+ *   headings of the page a wikilink target names ('' for the edited page)
  * @return {import('@codemirror/autocomplete').CompletionSource}
  */
-export function linkCompletions({ path, pages, headings }) {
+export function linkCompletions({ path, pages, headings, images, wikiHeadings }) {
 	return async (context) => {
 		const line = context.state.doc.lineAt(context.pos)
-		const link = linkContext(line.text.slice(0, context.pos - line.from))
+		const before = line.text.slice(0, context.pos - line.from)
+		const wiki = wikilinkContext(before)
+		if (wiki) {
+			const close = line.text.slice(context.pos - line.from).startsWith(']]') ? '' : ']]'
+			if (wiki.heading === null) {
+				const files = [...await pages(), ...(wiki.embed ? images() : [])]
+				return { from: context.pos - wiki.target.length, options: wikilinkOptions(files, path(), close), validFor: /^[^[\]|#\n]*$/ }
+			}
+			const options = (await wikiHeadings(wiki.target)).map((heading) => ({ label: heading.text, apply: heading.text + close }))
+			return { from: context.pos - wiki.heading.length, options, validFor: /^[^[\]|#\n]*$/ }
+		}
+		const link = linkContext(before)
 		if (!link) {
 			return null
 		}

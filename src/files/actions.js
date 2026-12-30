@@ -97,9 +97,10 @@ function follow(from, to) {
  * "New Markdown file": a name and a folder, then the page opens in the editor.
  *
  * @param {string} folder where it goes first
+ * @param {string} [name] the name filled in (a wikilink to a page not written yet)
  */
-export async function newPage(folder = store.currentFolder) {
-	const answer = await ask('create', { type: 'page', folder })
+export async function newPage(folder = store.currentFolder, name = '') {
+	const answer = await ask('create', { type: 'page', folder, name })
 	if (!answer) {
 		return
 	}

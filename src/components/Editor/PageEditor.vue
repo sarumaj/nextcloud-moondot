@@ -29,9 +29,10 @@ import { t } from '../../l10n.js'
 import * as format from '../../markdown/format.js'
 import { outline } from '../../markdown/outline.js'
 import { renderMarkdown } from '../../markdown/render.js'
+import { resolveWikilink } from '../../markdown/wikilinks.js'
 import { isPage, resolve } from '../../paths.js'
 import { pageHref, routeTo } from '../../router.js'
-import { changed, loadPages, store } from '../../store.js'
+import { changed, loadPages, store, wikiIndex } from '../../store.js'
 import { unsaved } from '../../unsaved.js'
 
 /**
@@ -181,9 +182,12 @@ function renderPreview() {
 		fileUrl: (p) => davUrl(store.settings.root, p),
 		pageUrl: pageHref,
 		footnotes: t('Footnotes'),
+		index: wikiIndex(),
 	})
 }
-watch([composed, () => shown.value.preview], ([, visible]) => {
+// The wiki's files for the wikilinks: the preview is drawn again once they are there.
+loadPages().catch(() => {})
+watch([composed, () => shown.value.preview, wikiIndex], ([, visible]) => {
 	if (!visible || previewTimer) {
 		return
 	}
@@ -332,12 +336,25 @@ const keys = [
 
 // Link autocomplete: the wiki's pages, and a page's headings (cached while editing).
 const headingCache = new Map()
+/** The headings of a page by its wiki path ('' or the edited page: the text being edited). */
+function headingsOf(target) {
+	if (target === '' || target === props.path) {
+		return Promise.resolve(renderMarkdown(composed.value, { path: props.path, fileUrl: () => '', pageUrl: () => '' }).headings)
+	}
+	if (!headingCache.has(target)) {
+		headingCache.set(target, api.page(target)
+			.then((page) => renderMarkdown(page.content, { path: target, fileUrl: () => '', pageUrl: () => '' }).headings)
+			.catch(() => []))
+	}
+	return headingCache.get(target)
+}
 const links = {
 	path: () => props.path,
 	pages: () => loadPages(),
+	images: () => store.images ?? [],
 	async headings(destination) {
 		if (destination === '') {
-			return renderMarkdown(composed.value, { path: props.path, fileUrl: () => '', pageUrl: () => '' }).headings
+			return headingsOf('')
 		}
 		let target
 		try {
@@ -345,15 +362,13 @@ const links = {
 		} catch {
 			return []
 		}
-		if (target === null || !isPage(target)) {
-			return []
-		}
-		if (!headingCache.has(target)) {
-			headingCache.set(target, api.page(target)
-				.then((page) => renderMarkdown(page.content, { path: target, fileUrl: () => '', pageUrl: () => '' }).headings)
-				.catch(() => []))
-		}
-		return headingCache.get(target)
+		return target === null || !isPage(target) ? [] : headingsOf(target)
+	},
+	async wikiHeadings(name) {
+		await loadPages().catch(() => {})
+		const index = wikiIndex()
+		const target = index === null ? null : resolveWikilink(name, props.path, index)
+		return target === null || !isPage(target) ? [] : headingsOf(target)
 	},
 }
 

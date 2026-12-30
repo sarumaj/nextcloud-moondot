@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { attachmentFolder, attachmentMarkdown, attachmentName, numbered, uploadAttachment } from '../../src/editor/attachments.js'
 import { labelEnd } from '../../src/editor/footnote.js'
 import { initialLayout, panes } from '../../src/editor/layout.js'
-import { headingOptions, linkContext, pageOptions } from '../../src/editor/links.js'
+import { headingOptions, linkContext, pageOptions, wikilinkContext, wikilinkOptions } from '../../src/editor/links.js'
 import { markdownSupport } from '../../src/editor/setup.js'
 import { outline } from '../../src/markdown/outline.js'
 import { linkDestination } from '../../src/paths.js'
@@ -46,6 +46,21 @@ describe('link autocomplete', () => {
 		const options = pageOptions(['Home.md', 'Notes/Recipes.md', 'Notes/My page (old).md', 'Projects/Garden/Plan.md'], 'Notes/Recipes.md')
 		expect(options.map((o) => o.apply)).toEqual(['../Home.md', 'My%20page%20%28old%29.md', '../Projects/Garden/Plan.md'])
 		expect(options[1].detail).toBe('My page (old)')
+	})
+
+	it('knows when a wikilink is typed', () => {
+		expect(wikilinkContext('see [[')).toEqual({ embed: false, target: '', heading: null })
+		expect(wikilinkContext('![[Bed')).toEqual({ embed: true, target: 'Bed', heading: null })
+		expect(wikilinkContext('[[Plan#So')).toEqual({ embed: false, target: 'Plan', heading: 'So' })
+		expect(wikilinkContext('[[Plan|text')).toBeNull()
+		expect(wikilinkContext('[[Plan]] and')).toBeNull()
+	})
+
+	it('offers wikilink targets by name, by path when the name is not unique', () => {
+		const options = wikilinkOptions(['Home.md', 'Notes/Plan.md', 'Projects/Plan.md', 'assets/logo.svg'], 'Home.md', ']]')
+		expect(options.map((o) => o.apply)).toEqual(['Notes/Plan]]', 'Projects/Plan]]', 'logo.svg]]'])
+		expect(options[2].detail).toBe('assets')
+		expect(wikilinkOptions(['Plan.md'], 'Home.md', '')[0].apply).toBe('Plan')
 	})
 
 	it('offers headings by their ids', () => {

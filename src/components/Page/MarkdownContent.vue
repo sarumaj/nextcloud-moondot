@@ -5,13 +5,16 @@
 <script setup>
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import { newPage } from '../../files/actions.js'
 import { freeSvgImages, highlightCode, loadSvgImages, renderDiagrams } from '../../markdown/enhance.js'
+import { basename, pageTitle, parent } from '../../paths.js'
 import { routeTo } from '../../router.js'
+import { store } from '../../store.js'
 
 /**
  * A rendered page (HTML from markdown/render.js, already sanitised): code highlighted,
  * diagrams drawn, again when Nextcloud's theme switches; links to pages open in the app,
- * '#heading' links scroll.
+ * '#heading' links scroll; a wikilink to a page not written yet offers to create it.
  */
 const props = defineProps({
 	html: { type: String, required: true },
@@ -36,7 +39,13 @@ function click(event) {
 		return
 	}
 	const href = link.getAttribute('href') ?? ''
-	if (link.dataset.page) {
+	if (link.dataset.page && link.classList.contains('moondot-wikilink--new')) {
+		event.preventDefault()
+		// A folder the link names that holds no page may not exist: the dialog starts elsewhere.
+		const folder = parent(link.dataset.page)
+		const known = folder === '' || (store.pages ?? []).some((page) => page.startsWith(`${folder}/`))
+		newPage(known ? folder : store.currentFolder, pageTitle(basename(link.dataset.page)))
+	} else if (link.dataset.page) {
 		event.preventDefault()
 		const hash = link.dataset.heading ? `#${link.dataset.heading}` : ''
 		router.push(routeTo(link.dataset.page, 'item', hash))
