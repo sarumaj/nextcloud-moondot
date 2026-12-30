@@ -183,6 +183,19 @@ def run() -> bool:
     check("backlinks: after a change", api("GET", "backlinks", path="Moved/Notes/Recipes.md")[1].get("pages") == [])
     check("backlinks: outside", api("GET", "backlinks", path="../Outside.md")[0] == 400)
 
+    # Recent pages (per user, follow a move) and favourites (Nextcloud's, set as Files does).
+    check("recent: a visit", api("POST", "recent", {"path": "Home.md"})[1].get("pages") == ["Home.md"])
+    check("recent: not a page", api("POST", "recent", {"path": "a.txt"})[0] == 400)
+    api("POST", "recent", {"path": "Moved/Notes/Recipes.md"})
+    api("POST", "move", {"from": "Moved", "to": "Kitchen"})
+    check("recent: after a move", api("GET", "recent")[1].get("pages") == ["Kitchen/Notes/Recipes.md", "Home.md"])
+    favorite = b'<?xml version="1.0"?><d:propertyupdate xmlns:d="DAV:" xmlns:oc="http://owncloud.org/ns"><d:set><d:prop><oc:favorite>1</oc:favorite></d:prop></d:set></d:propertyupdate>'
+    check("favorites: PROPPATCH", dav("PROPPATCH", f"{FOLDER}/Wiki/Home.md", favorite) == 207)
+    dav("PROPPATCH", f"{FOLDER}/Outside.md", favorite)
+    status, favorites = api("GET", "favorites")
+    check("favorites: inside the wiki only", status == 200 and [e["path"] for e in favorites.get("entries", [])] == ["Home.md"], favorites)
+    api("POST", "move", {"from": "Kitchen", "to": "Moved"})
+
     # A folder shared read-only with another user: readable, every write refused with 403.
     status, _ = ocs("POST", "cloud/users", {"userid": READER, "password": READER_PASSWORD})
     check("share: the reader's account", status == 200, status)

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { reactive, toRaw } from 'vue'
-import { api } from './api.js'
+import { api, setFavorite as saveFavorite } from './api.js'
 import { movedPath } from './files/names.js'
 import { ancestors, compareEntries, comparePaths } from './paths.js'
 
@@ -30,6 +30,10 @@ export const store = reactive({
 	images: null,
 	/** The tree entry being dragged in the tree (drag and drop), else null. */
 	dragging: null,
+	/** @type {string[]|null} the recent pages, newest first (the user's, in the API) */
+	recent: null,
+	/** @type {object[]|null} the user's favourites in the wiki (tree entries; Nextcloud's own) */
+	favorites: null,
 })
 
 const expandedKey = () => `moondot:expanded:${store.settings.root}`
@@ -58,6 +62,8 @@ export async function setRoot(root) {
 	store.settings = await api.setSettings({ root })
 	store.folders = Object.create(null)
 	forgetPages()
+	forgetQuickAccess()
+	loadQuickAccess().catch(() => {})
 	restoreExpanded()
 	// The same root chosen again does not change the setting: load it here, not by a watcher.
 	await loadFolder('')
@@ -206,6 +212,7 @@ export async function changed() {
 	if (store.pages !== null || pagesRequest !== null) {
 		loadPages(true).catch(() => {})
 	}
+	loadQuickAccess().catch(() => {})
 	await reloadFolders()
 }
 
@@ -226,4 +233,72 @@ export function renamed(from, to) {
 		}
 	}
 	saveExpanded()
+}
+
+/** The newest request of each list: an answer of an older one is dropped. */
+const quickRequests = { recent: 0, favorites: 0 }
+
+/**
+ * Asks for one list and keeps the answer only when no newer request of it was made since
+ * (another root, a file action, a later visit).
+ *
+ * @param {'recent'|'favorites'} list
+ * @param {() => Promise<object>} request
+ * @param {(answer: object) => Array} pick the list in the answer
+ */
+async function refresh(list, request, pick) {
+	const generation = ++quickRequests[list]
+	const answer = await request()
+	if (generation === quickRequests[list]) {
+		store[list] = pick(answer)
+	}
+}
+
+/**
+ * The recent pages and the favourites, asked for again (after a file action they may have
+ * moved or gone).
+ */
+export async function loadQuickAccess() {
+	await Promise.all([
+		refresh('recent', api.recent, (answer) => answer.pages),
+		refresh('favorites', api.favorites, (answer) => answer.entries),
+	])
+}
+
+/** Another root: its own recent pages and favourites (answers for the old one are dropped). */
+function forgetQuickAccess() {
+	quickRequests.recent++
+	quickRequests.favorites++
+	store.recent = null
+	store.favorites = null
+}
+
+/**
+ * A page was shown: first in the recent pages (best effort: a failure changes nothing shown).
+ *
+ * @param {string} path
+ */
+export async function visited(path) {
+	try {
+		await refresh('recent', () => api.visit(path), (answer) => answer.pages)
+	} catch {
+		// The list is a convenience; the page is shown anyway.
+	}
+}
+
+/** @param {string} path */
+export function isFavorite(path) {
+	return (store.favorites ?? []).some((entry) => entry.path === path)
+}
+
+/**
+ * Marks a file or folder as a favourite or not (Nextcloud's, shared with Files), then asks for
+ * the list again.
+ *
+ * @param {string} path
+ * @param {boolean} favorite
+ */
+export async function setFavorite(path, favorite) {
+	await saveFavorite(store.settings.root, path, favorite)
+	await refresh('favorites', api.favorites, (answer) => answer.entries)
 }

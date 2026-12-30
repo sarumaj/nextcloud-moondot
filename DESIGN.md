@@ -115,6 +115,9 @@ All under `/apps/moondot/api/v1`, JSON, the CSRF token in the `requesttoken` hea
 | `DELETE node?path=`   | Deletes into the trash bin (as Files does).                           |
 | `GET search?q=`       | Results `{path, name, match: name/tag/alias/content, snippet, tags}`. |
 | `GET backlinks?path=` | `{path, pages: [{path, content}], truncated}`: pages naming the page. |
+| `GET recent`          | `{pages}`: the user's recent pages, newest first (below).             |
+| `POST recent`         | `{path}`: a page was opened, first in the list; returns `{pages}`.    |
+| `GET favorites`       | `{entries}`: the user's favourites in the wiki, as `tree` entries.    |
 
 An entry of `tree` is `{name, path, type: folder/file, kind, mime, size, mtime, permissions}`,
 where `kind` is the icon's family (markdown, image, pdf, text, code, archive, file). The wiki
@@ -437,6 +440,31 @@ counts the frontmatter's `[[links]]`, which the properties panel does not show a
   reads up to 1 MiB of a page and stops at 200 candidates, 4 MiB of text, 3 seconds or 20,000
   pages, and says so (`truncated`; the view then says that not every page was searched).
 - Asked for each page shown, after the page itself; the view never waits for it.
+
+## Recent pages and favourites
+
+Above the tree, two sections that fold (remembered in the browser): **Favourites** (open at
+first) and **Recent pages** (folded at first, so the tree stays where it was). A section with
+nothing in it is not shown.
+
+- **Favourites are Nextcloud's own**, the ones Files' star sets: a favourite in the wiki is one
+  in Files and the other way round, on every device, and Files' *Favorites* view lists the wiki's
+  too. No list of our own is kept. The page's toolbar has a star, and each row's menu has *Add to
+  favourites* (files and folders). The browser sets it as Files does, with WebDAV's
+  `PROPPATCH` of `oc:favorite`, so Nextcloud's events and activities are the same (a property
+  refused inside the 207 answer is an error too); `GET favorites` reads them on the server
+  (`ITagManager`, the `files` tags of the user; of the user's first 5,000) and lists all those
+  inside the wiki root, folders first, so the list also says which entries are favourites. The
+  alternative, a list in the user's app config, would be a second kind of favourite that Files
+  does not know.
+- **Recent pages** are the last ten pages opened, per user, in the user's app config
+  (`recent_pages`, lazy): kept with the root's file id, so another root starts a new list.
+  The view reports each page it shows (`POST recent`); a move, rename or delete through the app
+  updates the list (best effort: the action never fails for it), and pages gone otherwise are
+  left out when the list is read. They are not Nextcloud's *Recent* files, which are the ones
+  *changed* lately, not the ones read.
+- Both are asked for again after a file action and for another root; of each list only the
+  answer of the newest request is kept, so a slow answer never replaces a newer list.
 
 ## Beyond parity
 

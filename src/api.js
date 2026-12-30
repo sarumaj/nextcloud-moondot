@@ -42,6 +42,9 @@ export const api = {
 	copy: (from) => call('POST', 'copy', { data: { from } }),
 	remove: (path) => call('DELETE', 'node', { params: { path } }),
 	backlinks: (path) => call('GET', 'backlinks', { params: { path } }),
+	recent: () => call('GET', 'recent'),
+	visit: (path) => call('POST', 'recent', { data: { path } }),
+	favorites: () => call('GET', 'favorites'),
 	search: (q, signal) => axios.get(url('search'), { params: { q }, signal }).then((r) => r.data),
 }
 
@@ -79,4 +82,50 @@ export async function upload(root, path, file) {
 		const status = error.response?.status ?? 0
 		throw new ApiError(error.message, status, status === 412 ? 'exists' : 'upload', {})
 	}
+}
+
+/**
+ * Marks a wiki file or folder as a favourite or not, as Files does: WebDAV's `oc:favorite`,
+ * so Files' star and the wiki's are the same.
+ *
+ * @param {string} root the wiki root's path in Files
+ * @param {string} path the wiki path
+ * @param {boolean} favorite
+ */
+export async function setFavorite(root, path, favorite) {
+	const body = '<?xml version="1.0"?>\n'
+		+ '<d:propertyupdate xmlns:d="DAV:" xmlns:oc="http://owncloud.org/ns">'
+		+ `<d:set><d:prop><oc:favorite>${favorite ? 1 : 0}</oc:favorite></d:prop></d:set>`
+		+ '</d:propertyupdate>'
+	let response
+	try {
+		response = await axios.request({ method: 'PROPPATCH', url: davUrl(root, path), data: body, headers: { 'Content-Type': 'application/xml; charset=utf-8' } })
+	} catch (error) {
+		throw new ApiError(error.message, error.response?.status ?? 0, 'favorite', {})
+	}
+	const failed = propertyFailure(response.data)
+	if (failed !== null) {
+		throw new ApiError(failed, 207, 'favorite', {})
+	}
+}
+
+/**
+ * A PROPPATCH's answer is 207 Multi-Status even when the property was refused: the status of
+ * each property (`d:propstat/d:status`) tells. Null when every one is 2xx, else the first other.
+ *
+ * @param {string} xml the answer
+ * @return {string|null}
+ */
+export function propertyFailure(xml) {
+	if (typeof xml !== 'string' || xml === '') {
+		return null
+	}
+	const document = new DOMParser().parseFromString(xml, 'application/xml')
+	for (const status of document.getElementsByTagNameNS('DAV:', 'status')) {
+		const text = status.textContent?.trim() ?? ''
+		if (!/^HTTP\/\d(?:\.\d)? 2\d\d\b/.test(text)) {
+			return text
+		}
+	}
+	return null
 }

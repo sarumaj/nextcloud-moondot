@@ -23,8 +23,8 @@ use PHPUnit\Framework\TestCase;
  * tests/server/check.sh): get() refuses a path with '..' with NotPermittedException and a
  * missing one with NotFoundException, paths are absolute ('/alice/files/...'), a folder's
  * listing holds its direct children, searchByMime() finds files at any depth (by the type's
- * first part when it has no `/`, as Nextcloud), a write changes
- * the etag.
+ * first part when it has no `/`, as Nextcloud), getFirstNodeById() only at or below the folder,
+ * a write changes the etag.
  */
 abstract class FilesTestCase extends TestCase {
 	protected const USER = 'alice';
@@ -122,6 +122,15 @@ abstract class FilesTestCase extends TestCase {
 				fn (string $p) => $this->node($p),
 				array_values(array_filter(array_keys($this->files), static fn (string $p) => str_starts_with($p, $path . '/'))),
 			), static fn (Node $n) => str_contains($mime, '/') ? $n->getMimetype() === $mime : str_starts_with($n->getMimetype(), $mime . '/'))));
+			// As Nextcloud: the node with that id at or below this folder, else null.
+			$node->method('getFirstNodeById')->willReturnCallback(function (int $id) use ($path) {
+				foreach ($this->files as $p => $info) {
+					if ($info['id'] === $id && ($p === $path || str_starts_with($p, $path . '/'))) {
+						return $this->node($p);
+					}
+				}
+				return null;
+			});
 			$node->method('newFile')->willReturnCallback(function (string $relative, $content = null) use ($path) {
 				$this->addFile($this->child($path, $relative), (string)$content);
 				return $this->node($this->child($path, $relative));

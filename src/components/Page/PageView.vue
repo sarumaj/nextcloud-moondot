@@ -3,11 +3,13 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup>
+import { mdiStar, mdiStarOutline } from '@mdi/js'
 import { showError } from '@nextcloud/dialogs'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
+import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import PropertiesPanel from '../Properties/PropertiesPanel.vue'
 import MarkdownContent from './MarkdownContent.vue'
@@ -26,7 +28,7 @@ import { locateTask, setTaskAt, taskStates } from '../../markdown/tasks.js'
 import { countWords, describeLength } from '../../markdown/wordcount.js'
 import { basename, pageTitle } from '../../paths.js'
 import { pageHref, routeTo } from '../../router.js'
-import { loadPages, store, wikiIndex } from '../../store.js'
+import { isFavorite, loadPages, setFavorite, store, visited, wikiIndex } from '../../store.js'
 
 /**
  * A page: its toolbar, title, rendered content, table of contents and previous/next. Its tasks
@@ -81,11 +83,19 @@ async function load() {
 		// The wiki's files too (once): a page with wikilinks waits for them, so its links are
 		// found at the first render.
 		const files = loadPages().catch(() => null)
+		const root = store.settings.root
 		const loaded = await api.page(props.path)
 		if (loaded.content.includes('[[')) {
 			await files
 		}
+		if (!alive) {
+			return
+		}
 		page.value = loaded
+		// Only a page still shown, of the root it was read from, is a recent page.
+		if (root === store.settings.root) {
+			visited(props.path)
+		}
 	} catch (e) {
 		page.value = null
 		error.value = e.message
@@ -180,6 +190,21 @@ function goTo(id, push = true) {
 	setTimeout(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }), 400)
 }
 
+const favorite = computed(() => isFavorite(props.path))
+const starring = ref(false)
+
+/** The star: the page as a favourite or not (Nextcloud's, as Files' star). */
+async function toggleFavorite() {
+	starring.value = true
+	try {
+		await setFavorite(props.path, !favorite.value)
+	} catch (e) {
+		showError(t('The favourite could not be changed: {error}', { error: e.message }))
+	} finally {
+		starring.value = false
+	}
+}
+
 function toggleToc() {
 	tocShown.value = !tocShown.value
 	localStorage.setItem('moondot:toc', tocShown.value ? 'shown' : 'hidden')
@@ -239,6 +264,19 @@ defineExpose({ page, reload: load })
 					:aria-pressed="tocShown"
 					@click="toggleToc">
 					{{ tocShown ? t('Hide contents') : t('Show contents') }}
+				</NcButton>
+				<NcButton
+					v-if="page"
+					variant="tertiary"
+					class="page-view__favorite"
+					:aria-label="t('Favourite')"
+					:title="favorite ? t('Remove from favourites') : t('Add to favourites')"
+					:aria-pressed="favorite"
+					:disabled="starring"
+					@click="toggleFavorite">
+					<template #icon>
+						<NcIconSvgWrapper :path="favorite ? mdiStar : mdiStarOutline" :size="20" />
+					</template>
 				</NcButton>
 				<NcButton
 					v-if="page?.permissions?.update"

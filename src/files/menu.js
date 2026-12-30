@@ -16,7 +16,7 @@ export function menuActions(entry) {
 	const folder = entry.type === 'folder'
 	const page = !folder && isPage(entry.name)
 	const groups = [
-		['open', page && can.update ? 'edit' : null],
+		['open', page && can.update ? 'edit' : null, 'favorite'],
 		folder && can.create ? ['newPage', 'newFolder', 'uploadFile', 'uploadFolder'] : [],
 		[
 			can.delete ? 'rename' : null,

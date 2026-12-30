@@ -3,7 +3,8 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup>
-import { mdiContentCopy, mdiContentDuplicate, mdiDownload, mdiFilePlusOutline, mdiFileUploadOutline, mdiFolderMoveOutline, mdiFolderPlusOutline, mdiFolderUploadOutline, mdiInformationOutline, mdiLinkVariant, mdiOpenInApp, mdiPencilOutline, mdiRenameOutline, mdiTrashCanOutline } from '@mdi/js'
+import { mdiContentCopy, mdiContentDuplicate, mdiDownload, mdiFilePlusOutline, mdiFileUploadOutline, mdiFolderMoveOutline, mdiFolderPlusOutline, mdiFolderUploadOutline, mdiInformationOutline, mdiLinkVariant, mdiOpenInApp, mdiPencilOutline, mdiRenameOutline, mdiStar, mdiStarOutline, mdiTrashCanOutline } from '@mdi/js'
+import { showError } from '@nextcloud/dialogs'
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import NcActionButton from '@nextcloud/vue/components/NcActionButton'
@@ -14,6 +15,7 @@ import * as actions from '../../files/actions.js'
 import { menuActions } from '../../files/menu.js'
 import { t } from '../../l10n.js'
 import { routeTo } from '../../router.js'
+import { isFavorite, setFavorite } from '../../store.js'
 
 /**
  * A tree row's menu (its `⋯` button and its right click): files/menu.js decides which
@@ -28,6 +30,7 @@ const router = useRouter()
 
 const items = {
 	open: [t('Open'), mdiOpenInApp],
+	favorite: [t('Add to favourites'), mdiStarOutline],
 	edit: [t('Open in editor'), mdiPencilOutline],
 	newPage: [t('New Markdown file'), mdiFilePlusOutline],
 	newFolder: [t('New folder'), mdiFolderPlusOutline],
@@ -44,6 +47,23 @@ const items = {
 }
 
 const list = computed(() => menuActions(props.entry))
+const favorite = computed(() => isFavorite(props.entry.path))
+
+/** The label and icon of an action; the favourite's say what a click does. @param {string} id */
+function item(id) {
+	if (id === 'favorite' && favorite.value) {
+		return [t('Remove from favourites'), mdiStar]
+	}
+	return items[id]
+}
+
+async function toggleFavorite(path, on) {
+	try {
+		await setFavorite(path, on)
+	} catch (e) {
+		showError(t('The favourite could not be changed: {error}', { error: e.message }))
+	}
+}
 
 /** @param {string} id */
 function run(id) {
@@ -52,6 +72,7 @@ function run(id) {
 	const run = {
 		open: () => router.push(routeTo(entry.path, folder ? 'folder' : 'item')),
 		edit: () => router.push(routeTo(entry.path, 'item', '', { edit: null })),
+		favorite: () => toggleFavorite(entry.path, !favorite.value),
 		newPage: () => actions.newPage(entry.path),
 		newFolder: () => actions.newFolder(entry.path),
 		uploadFile: () => actions.chooseUpload(entry.path, false),
@@ -84,9 +105,9 @@ function run(id) {
 				:class="`entry-actions__${id}`"
 				@click="run(id)">
 				<template #icon>
-					<NcIconSvgWrapper :path="items[id][1]" :size="20" />
+					<NcIconSvgWrapper :path="item(id)[1]" :size="20" />
 				</template>
-				{{ items[id][0] }}
+				{{ item(id)[0] }}
 			</NcActionButton>
 		</template>
 	</NcActions>

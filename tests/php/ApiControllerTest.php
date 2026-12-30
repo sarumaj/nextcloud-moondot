@@ -9,6 +9,7 @@ namespace OCA\Moondot\Tests;
 
 use OCA\Moondot\Controller\ApiController;
 use OCA\Moondot\Service\BacklinkService;
+use OCA\Moondot\Service\QuickAccessService;
 use OCA\Moondot\Service\SearchService;
 use OCA\Moondot\Service\SettingsService;
 use OCA\Moondot\Service\WikiRoots;
@@ -17,6 +18,7 @@ use OCP\Config\IUserConfig;
 use OCP\Files\IFilenameValidator;
 use OCP\ICacheFactory;
 use OCP\IRequest;
+use OCP\ITagManager;
 use OCP\IUser;
 use OCP\IUserSession;
 use OCP\Lock\ILockingProvider;
@@ -26,6 +28,8 @@ use Psr\Log\LoggerInterface;
 class ApiControllerTest extends FilesTestCase {
 	/** @var array<string, string> */
 	private array $values = [];
+	/** @var array<string, array> */
+	private array $arrays = [];
 
 	private function controller(bool $signedIn = true): ApiController {
 		$config = $this->createStub(IUserConfig::class);
@@ -38,15 +42,22 @@ class ApiControllerTest extends FilesTestCase {
 		$user->method('getUID')->willReturn(self::USER);
 		$session = $this->createStub(IUserSession::class);
 		$session->method('getUser')->willReturn($signedIn ? $user : null);
+		$config->method('getValueArray')->willReturnCallback(fn (string $uid, string $app, string $key, array $default = []) => $this->arrays[$key] ?? $default);
+		$config->method('setValueArray')->willReturnCallback(function (string $uid, string $app, string $key, array $value) {
+			$this->arrays[$key] = $value;
+			return true;
+		});
 		$settings = new SettingsService($config, $this->rootFolder(), $this->l10n());
+		$wikiService = new WikiService($this->createStub(IFilenameValidator::class), $this->createStub(ILockingProvider::class), $this->l10n());
 		return new ApiController(
 			$this->createStub(IRequest::class),
 			$session,
 			$settings,
 			new WikiRoots($settings, $this->rootFolder(), $this->l10n()),
-			new WikiService($this->createStub(IFilenameValidator::class), $this->createStub(ILockingProvider::class), $this->l10n()),
+			$wikiService,
 			new SearchService($this->createStub(ICacheFactory::class)),
 			new BacklinkService($this->createStub(ICacheFactory::class)),
+			new QuickAccessService($config, $this->createStub(ITagManager::class), $wikiService),
 			$this->createStub(LoggerInterface::class),
 		);
 	}
@@ -90,6 +101,18 @@ class ApiControllerTest extends FilesTestCase {
 		$this->assertSame(['Home.md'], array_column($data['pages'], 'path'));
 		$this->assertSame(404, $controller->backlinks('Nope.md')->getStatus());
 		$this->assertSame(400, $controller->backlinks('../Plan.md')->getStatus());
+	}
+
+	public function testRecentFollowsAMove(): void {
+		$this->addFile(self::HOME . '/Wiki/Home.md', '# Home');
+		$controller = $this->controller();
+		$controller->setSettings('/Wiki');
+		$this->assertSame(['Home.md'], $controller->visit('Home.md')->getData()['pages']);
+		$this->assertSame(404, $controller->visit('Nope.md')->getStatus());
+		$this->assertSame(200, $controller->move('Home.md', 'Start.md')->getStatus());
+		$this->assertSame(['Start.md'], $controller->recent()->getData()['pages']);
+		$this->assertSame(200, $controller->delete('Start.md')->getStatus());
+		$this->assertSame([], $this->arrays['recent_pages']['paths']);
 	}
 
 	public function testSignedOut(): void {

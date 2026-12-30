@@ -30,6 +30,9 @@ edit them in Obsidian or any other editor, and share them like any other file.
   `.obsidian/types.json` when there is one. Each type is edited as a field, and Edit as YAML is
   there for the rest. Only what you changed is written back: the other lines keep their bytes,
   comments and order.
+- **Favourites and recent pages** above the tree. The favourites are Nextcloud's own, so a
+  star in the wiki is a star in Files. The recent pages are the last ten you opened, on any
+  device.
 - **Search** in names, tags (`#tag`), aliases and contents, with the match highlighted and your
   recent searches.
   Nextcloud's search in the header (Ctrl+K) finds the pages too.
