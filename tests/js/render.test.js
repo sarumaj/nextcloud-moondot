@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vitest'
 import { splitFrontmatter } from '../../src/frontmatter/split.js'
-import { renderMarkdown, tableOfContents } from '../../src/markdown/render.js'
+import { renderMarkdown, tableOfContents, withoutTitleHeading } from '../../src/markdown/render.js'
 
 const context = {
 	path: 'Projects/Garden/Plan.md',
@@ -97,5 +97,20 @@ describe('splitFrontmatter', () => {
 		expect(html).not.toContain('id="footnote-x"')
 		expect(html).toContain('id="footnote-y"')
 		expect(html).not.toContain('id="app"')
+	})
+})
+
+describe('withoutTitleHeading', () => {
+	it('drops a first h1 that says the title, from the HTML and the headings', () => {
+		const result = withoutTitleHeading(render('# Big  page\n\nText.\n\n## Part\n'), 'Big page')
+		expect(result.html).not.toContain('<h1')
+		expect(result.html).toContain('Text.')
+		expect(result.headings.map((h) => h.text)).toEqual(['Part'])
+	})
+
+	it('keeps an h1 that says something else, or that is not the first block', () => {
+		expect(withoutTitleHeading(render('# Other\n'), 'Big page').html).toContain('<h1')
+		expect(withoutTitleHeading(render('Intro.\n\n# Big page\n'), 'Big page').html).toContain('<h1')
+		expect(withoutTitleHeading(render('## Big page\n'), 'Big page').html).toContain('<h2')
 	})
 })

@@ -8,7 +8,7 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import WikiBreadcrumbs from './Page/WikiBreadcrumbs.vue'
-import { davUrl } from '../api.js'
+import { api, davUrl } from '../api.js'
 import { kindIcons } from '../icons.js'
 import { t } from '../l10n.js'
 import { basename, parent, relative } from '../paths.js'
@@ -23,7 +23,13 @@ const props = defineProps({
 
 const copied = ref(false)
 const copyError = ref(false)
-const entry = computed(() => store.folders[parent(props.path)]?.entries.find((e) => e.path === props.path))
+// The Markdown view's folders list pages and folders only: there the file is looked up in a
+// listing of every file of its folder.
+const listing = ref(null)
+const entries = computed(() => (store.view === 'all' ? store.folders[parent(props.path)]?.entries : listing.value))
+const entry = computed(() => entries.value?.find((e) => e.path === props.path))
+const missing = computed(() => !!entries.value && !entry.value
+	&& (store.view !== 'all' || !store.folders[parent(props.path)].loading))
 const kinds = {
 	markdown: () => t('Markdown document'),
 	image: () => t('Image'),
@@ -35,9 +41,20 @@ const kinds = {
 }
 const relativePath = computed(() => relative(props.fromPage, props.path))
 
-watch(() => props.path, (path) => {
+watch([() => props.path, () => store.view], async ([path]) => {
 	store.currentFolder = parent(path)
 	loadFolder(parent(path))
+	listing.value = null
+	if (store.view !== 'all') {
+		try {
+			const { entries } = await api.tree(parent(path), true)
+			if (path === props.path) {
+				listing.value = entries
+			}
+		} catch {
+			listing.value = []
+		}
+	}
 }, { immediate: true })
 
 async function copy() {
@@ -59,7 +76,7 @@ async function copy() {
 		<header class="resource-view__toolbar">
 			<WikiBreadcrumbs :path="path" />
 		</header>
-		<NcEmptyContent v-if="store.folders[parent(path)] && !store.folders[parent(path)].loading && !entry" :name="t('This file was not found.')" />
+		<NcEmptyContent v-if="missing" :name="t('This file was not found.')" />
 		<div v-else class="resource-view__body">
 			<NcIconSvgWrapper :path="kindIcons[entry?.kind] ?? kindIcons.file" :size="64" />
 			<h1 class="resource-view__name">

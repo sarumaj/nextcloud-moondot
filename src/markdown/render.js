@@ -202,3 +202,22 @@ function escapeAttribute(s) {
 export function tableOfContents(headings) {
 	return headings.filter((h) => h.level <= 3)
 }
+
+/**
+ * The rendered page without its first heading when that is an h1 saying the page's title (the
+ * file name), which the view shows above the content already: a page that starts with
+ * `# Its name` would show the name twice.
+ *
+ * @param {{html: string, headings: Heading[]}} rendered
+ * @param {string} title
+ * @return {{html: string, headings: Heading[]}}
+ */
+export function withoutTitleHeading(rendered, title) {
+	const first = rendered.headings[0]
+	const normal = (text) => text.trim().replace(/\s+/g, ' ').toLowerCase()
+	const leading = /^\s*<h1\b[^>]*>[\s\S]*?<\/h1>\s*/
+	if (!first || first.level !== 1 || normal(first.text) !== normal(title) || !leading.test(rendered.html)) {
+		return rendered
+	}
+	return { html: rendered.html.replace(leading, ''), headings: rendered.headings.slice(1) }
+}
