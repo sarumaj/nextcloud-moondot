@@ -32,6 +32,8 @@ test.beforeEach(async ({ page }) => {
 })
 
 test('Markdown highlighting: GFM, code in its language, frontmatter, footnotes, HTML', async ({ page }) => {
+	// Two themes, a reload and the theming API: over a minute on a busy runner.
+	test.slow()
 	await setLayout(page, 'side')
 	await page.goto(edit('Syntax.md'))
 	await expect(editor(page)).toBeVisible()
