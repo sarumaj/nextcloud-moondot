@@ -10,6 +10,7 @@ import NcAppNavigation from '@nextcloud/vue/components/NcAppNavigation'
 import NcContent from '@nextcloud/vue/components/NcContent'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
+import FileDialogs from './components/Dialogs/FileDialogs.vue'
 import UnsavedDialog from './components/Dialogs/UnsavedDialog.vue'
 import FirstRun from './components/FirstRun.vue'
 import FolderView from './components/FolderView.vue'
@@ -82,6 +83,7 @@ onMounted(async () => {
 			<FolderView v-else :path="current.path" />
 		</NcAppContent>
 		<UnsavedDialog />
+		<FileDialogs />
 	</NcContent>
 </template>
 

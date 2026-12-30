@@ -34,9 +34,8 @@ export function confirmLeave() {
 export function answer(discard) {
 	const resolve = unsaved.asking
 	unsaved.asking = null
-	if (discard) {
-		unsaved.dirty = false
-	}
+	// The editor clears `dirty` when it goes; clearing it here would leave it false if the
+	// editor stayed (its own watcher would not see a change).
 	resolve?.(discard)
 }
 

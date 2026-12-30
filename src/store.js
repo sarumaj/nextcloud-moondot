@@ -3,6 +3,7 @@
 
 import { reactive } from 'vue'
 import { api } from './api.js'
+import { movedPath } from './files/names.js'
 import { ancestors, compareEntries, comparePaths } from './paths.js'
 
 /**
@@ -18,13 +19,15 @@ export const store = reactive({
 	/** 'markdown' (folders and pages) or 'all' (every file) */
 	view: localStorage.getItem('moondot:view') === 'all' ? 'all' : 'markdown',
 	/** @type {Record<string, {entries: object[], loading: boolean, error: string}>} folder path → entries */
-	folders: {},
+	folders: Object.create(null),
 	/** @type {Set<string>} open folders */
 	expanded: new Set(),
 	/** The folder new pages and uploads go to: the last one clicked, or the shown item's. */
 	currentFolder: '',
 	/** @type {string[]|null} every page, tree order (loaded when first needed) */
 	pages: null,
+	/** The tree entry being dragged in the tree (drag and drop), else null. */
+	dragging: null,
 })
 
 const expandedKey = () => `moondot:expanded:${store.settings.root}`
@@ -51,13 +54,16 @@ function restoreExpanded() {
 /** @param {string} root the new root's path in Files */
 export async function setRoot(root) {
 	store.settings = await api.setSettings({ root })
-	store.folders = {}
+	store.folders = Object.create(null)
 	store.pages = null
 	restoreExpanded()
 	// The same root chosen again does not change the setting: load it here, not by a watcher.
 	await loadFolder('')
 	await Promise.all([...store.expanded].map((path) => loadFolder(path)))
 }
+
+/** Per folder, the newest request: an older answer that comes later is dropped. */
+const generations = new Map()
 
 /**
  * Loads a folder's entries (again when `force`).
@@ -70,11 +76,19 @@ export async function loadFolder(path, force = false) {
 	if (current && !force && (current.loading || !current.error)) {
 		return
 	}
+	const generation = (generations.get(path) ?? 0) + 1
+	generations.set(path, generation)
 	store.folders[path] = { entries: current?.entries ?? [], loading: true, error: '' }
 	try {
 		const { entries } = await api.tree(path, store.view === 'all')
+		if (generations.get(path) !== generation) {
+			return
+		}
 		store.folders[path] = { entries: entries.sort(compareEntries), loading: false, error: '' }
 	} catch (error) {
+		if (generations.get(path) !== generation) {
+			return
+		}
 		store.folders[path] = { entries: [], loading: false, error: error.message }
 		if (error.status === 404 && path !== '') {
 			store.expanded.delete(path)
@@ -136,4 +150,23 @@ export async function loadPages(force = false) {
 export async function changed() {
 	store.pages = null
 	await reloadFolders()
+}
+
+/**
+ * After a move or rename: the open folders and the current folder go along with it.
+ *
+ * @param {string} from
+ * @param {string} to
+ */
+export function renamed(from, to) {
+	store.expanded = new Set([...store.expanded].map((path) => movedPath(path, from, to)))
+	store.currentFolder = movedPath(store.currentFolder, from, to)
+	for (const path of Object.keys(store.folders)) {
+		if (path === from || path.startsWith(`${from}/`)) {
+			delete store.folders[path]
+			// Answers still on their way are for the old path.
+			generations.set(path, (generations.get(path) ?? 0) + 1)
+		}
+	}
+	saveExpanded()
 }

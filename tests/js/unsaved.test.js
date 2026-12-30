@@ -25,12 +25,12 @@ describe('the unsaved changes guard', () => {
 		expect(unsaved.dirty).toBe(true)
 	})
 
-	it('leaves and forgets the changes on "Discard changes"', async () => {
+	it('leaves on "Discard changes"; the editor, going, clears the flag', async () => {
 		unsaved.dirty = true
 		const pending = confirmLeave()
 		answer(true)
 		expect(await pending).toBe(true)
-		expect(unsaved.dirty).toBe(false)
+		expect(unsaved.asking).toBeNull()
 	})
 
 	it('does not ask for a heading on the same page', () => {

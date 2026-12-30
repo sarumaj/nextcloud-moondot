@@ -151,6 +151,16 @@ layouts, the highlighting, saving, the conflict and the dialog):
 
 ![Another file selected](parity/upstream-11b-resource.png)
 
+Moondot (checked by `tests/e2e/files.spec.js`):
+
+![Moondot: the create dialog](parity/moondot-create.png)
+
+![Moondot: a row's menu and Move](parity/moondot-move.png)
+
+![Moondot: Delete names the trash bin](parity/moondot-delete.png)
+
+![Moondot: properties](parity/moondot-properties.png)
+
 ## Search
 
 ![Search](parity/upstream-08-search.png)

@@ -4,6 +4,7 @@
 -->
 <script setup>
 import NcButton from '@nextcloud/vue/components/NcButton'
+import CreateMenu from './CreateMenu.vue'
 import { t } from '../../l10n.js'
 import { setView, store } from '../../store.js'
 </script>
@@ -24,6 +25,7 @@ import { setView, store } from '../../store.js'
 			@click="setView('all')">
 			{{ t('All files') }}
 		</NcButton>
+		<CreateMenu class="view-switch__create" />
 	</div>
 </template>
 
@@ -31,6 +33,11 @@ import { setView, store } from '../../store.js'
 .view-switch {
 	display: flex;
 	gap: 4px;
+	align-items: center;
 	padding: 0 12px 6px;
+}
+
+.view-switch__create {
+	margin-inline-start: auto;
 }
 </style>
