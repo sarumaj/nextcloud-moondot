@@ -50,9 +50,16 @@ The bug, after opening `Notes` and the long page in it, and then the long folder
 
 ![Long folder name](parity/upstream-06c-long-folder-bug.png)
 
+Moondot, the same steps (checked by `tests/e2e/navigation.spec.js`: `scrollLeft` 0, no row
+beyond the pane):
+
+![Moondot: long names cut, the tree in place](parity/moondot-long-names.png)
+
 ## A page
 
 ![A page](parity/upstream-04-page-view.png)
+
+![Moondot: a page](parity/moondot-page.png)
 
 | Id   | Behaviour                                                                                                           | Moondot              |
 | ---- | ------------------------------------------------------------------------------------------------------------------- | -------------------- |
@@ -145,6 +152,8 @@ The bug, after opening `Notes` and the long page in it, and then the long folder
 ## Phone
 
 ![A phone](parity/upstream-12-mobile.png)
+
+![Moondot: a phone](parity/moondot-phone.png)
 
 | Id  | Behaviour                                                                         | Moondot                            |
 | --- | --------------------------------------------------------------------------------- | ---------------------------------- |
