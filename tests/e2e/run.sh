@@ -6,7 +6,7 @@
 #
 # Needs Docker and the built frontend (npm run build). Starts the official nextcloud:<version>-apache
 # image (SQLite), puts the app in with docker cp, seeds tests/e2e/fixtures as the admin's files,
-# and runs Playwright in Microsoft's image (the version of package.json's @playwright/test) on
+# and runs Playwright in Microsoft's image (of package.json's @playwright/test, checked) on
 # the same Docker network, from this checkout (its node_modules: npm ci first). Everything it
 # started is removed at the end. Screenshots go to tests/e2e/screenshots/.
 set -euo pipefail
@@ -16,8 +16,17 @@ version=${1:-35}
 shift || true
 [ "${1:-}" = "--" ] && shift
 [ -f app/moondot/js/moondot-main.mjs ] || { echo "Build the frontend first: npm run build" >&2; exit 1; }
-playwright=$(node -p "require('./node_modules/@playwright/test/package.json').version" 2>/dev/null \
-  || sed -n 's/.*"@playwright\/test": "\([0-9.]*\)".*/\1/p' package.json)
+# Microsoft's image of the Playwright in package.json: Renovate updates both in one pull request
+# (renovate.json, group "Playwright"); the browsers in the image must be the ones it expects.
+image="mcr.microsoft.com/playwright:v1.66.1-noble"
+declared=$(sed -n 's/.*"@playwright\/test": "\([0-9.]*\)".*/\1/p' package.json)
+installed=$(node -p "require('./node_modules/@playwright/test/package.json').version" 2>/dev/null || echo "$declared")
+for playwright in "$declared" "$installed"; do
+  case "$image" in
+    *":v$playwright-noble") ;;
+    *) echo "The Playwright image ($image) is not of @playwright/test $playwright (package.json $declared, installed $installed): update both, then npm ci" >&2; exit 1 ;;
+  esac
+done
 name="moondot-e2e-$$"
 password="e2e-$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n')"
 
@@ -54,7 +63,7 @@ occ files:scan admin > /dev/null
 set +e
 docker run --rm --network "$name" --ipc=host -v "$PWD:/work" -w /work \
   -e NC_URL=http://nc -e NC_USER=admin -e NC_PASSWORD="$password" -e NEXTCLOUD_VERSION="$version" \
-  "mcr.microsoft.com/playwright:v$playwright-noble" npx playwright test -c tests/e2e "$@"
+  "$image" npx playwright test -c tests/e2e "$@"
 status=$?
 set -e
 

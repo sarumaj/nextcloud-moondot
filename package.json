@@ -9,6 +9,7 @@
     "node": ">=24"
   },
   "scripts": {
+    "prebuild": "node -e \"for (const d of ['app/moondot/js', 'app/moondot/css']) require('fs').rmSync(d, { recursive: true, force: true })\"",
     "build": "vite build",
     "dev": "vite build --watch --mode development",
     "test": "vitest run",

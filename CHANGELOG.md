@@ -54,6 +54,9 @@
   black on white over as many sheets as it needs, with the addresses of outside links, so the
   browser prints it or saves it as PDF.
 - **l10n:** German and Polish translations of every text.
+- **release:** each release as `moondot-X.Y.Z.tar.gz` (with the built frontend) on the
+  repository's releases, signed and on the Nextcloud app store once its key and token are set;
+  the README with screenshots.
 
 ### Fixed
 

@@ -36,7 +36,8 @@ npx --yes markdownlint-cli2 "*.md" "docs/**/*.md"
 to `max-version` (`nextcloud/ocp` of each branch).
 
 The built frontend (`app/moondot/js/`, `app/moondot/css/`) is not in Git: build it before the app
-is installed anywhere (`npm run build`, or `npm run dev` to rebuild on every change).
+is installed anywhere (`npm run build`, which empties both folders first, or `npm run dev` to
+rebuild on every change).
 
 ## In a browser
 
@@ -66,3 +67,19 @@ docker run --rm --network moondot -v "$PWD/tests/server:/t:ro" -e NEXTCLOUD_URL=
 The check makes a folder `Moondot-check` and a user `moondot-reader` (for a read-only share) and
 removes both at the end. The API needs Nextcloud's CSRF token from a browser; a client with basic
 authentication sends `OCS-APIRequest: true` instead, as the check does.
+
+## Releasing
+
+The release bot tags `vX.Y.Z` from the Conventional Commits (`.cz.toml`): it moves
+`## Unreleased` of `CHANGELOG.md` to `## X.Y.Z - YYYY-MM-DD` and writes the version into
+`app/moondot/appinfo/info.xml`. By hand it is the same two steps in one commit, then the tag.
+The tag starts `.forgejo/workflows/release.yml`: it builds the frontend, packs `app/moondot`
+(without the source maps) with the licence as `moondot-X.Y.Z.tar.gz`, and attaches it to the
+tag's release with the version's changelog section as its text. With the repository secrets
+`NC_APP_SIGNING_KEY` (the app store certificate's private key) and `NC_APPSTORE_TOKEN` the
+archive is signed and published on the Nextcloud app store; the variable `NC_APPSTORE=false`
+keeps it off the store.
+
+Renovate updates `@playwright/test` and the Playwright image in `tests/e2e/run.sh` in one pull
+request (`renovate.json`, group "Playwright"); `run.sh` refuses to run an image of another
+version than the package's.
