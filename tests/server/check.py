@@ -121,6 +121,7 @@ def run() -> bool:
     check("tree: a folder inside", api("GET", "tree", path="Notes")[1]["entries"][0]["path"] == "Notes/Recipes.md")
     check("tree: parent refused", api("GET", "tree", path="..")[0] == 400)
     check("pages", api("GET", "pages")[1].get("pages") == ["Home.md", "Notes/Recipes.md", "Shared/Read.md"])
+    check("pages: the images", api("GET", "pages")[1].get("images") == [])
 
     status, page = api("GET", "page", path="Home.md")
     check("page: read", status == 200 and page.get("content") == "# Home\n", page)

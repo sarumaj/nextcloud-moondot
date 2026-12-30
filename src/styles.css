@@ -61,6 +61,12 @@
 	text-decoration: underline;
 }
 
+/* A wikilink to a page not written yet: fainter, as in Obsidian; a click offers to create it. */
+.moondot-markdown a.moondot-wikilink--new {
+	opacity: 0.65;
+	text-decoration-style: dashed;
+}
+
 .moondot-markdown blockquote {
 	padding: 4px 16px;
 	border-inline-start: 4px solid var(--color-border-dark);

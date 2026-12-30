@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Dawid Ciepiela
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { reactive } from 'vue'
+import { reactive, toRaw } from 'vue'
 import { api } from './api.js'
 import { movedPath } from './files/names.js'
 import { ancestors, compareEntries, comparePaths } from './paths.js'
@@ -26,6 +26,8 @@ export const store = reactive({
 	currentFolder: '',
 	/** @type {string[]|null} every page, tree order (loaded when first needed) */
 	pages: null,
+	/** @type {string[]|null} every image (wikilinks embed them by name), loaded with the pages */
+	images: null,
 	/** The tree entry being dragged in the tree (drag and drop), else null. */
 	dragging: null,
 })
@@ -55,7 +57,7 @@ function restoreExpanded() {
 export async function setRoot(root) {
 	store.settings = await api.setSettings({ root })
 	store.folders = Object.create(null)
-	store.pages = null
+	forgetPages()
 	restoreExpanded()
 	// The same root chosen again does not change the setting: load it here, not by a watcher.
 	await loadFolder('')
@@ -135,20 +137,75 @@ export async function setView(view) {
 	await reloadFolders()
 }
 
+let pagesRequest = null
+let pagesGeneration = 0
+let index = null
+
 /**
- * Every page, for previous and next; forgotten when files change.
+ * Every page, for previous and next and the wikilinks (with the images). One request at a
+ * time; an answer for a root or a state of the files that is gone is dropped.
+ *
+ * @param {boolean} [force] ask again even when they are loaded
+ * @return {Promise<string[]>}
  */
-export async function loadPages(force = false) {
-	if (store.pages === null || force) {
-		const { pages } = await api.pages()
-		store.pages = pages.sort(comparePaths)
+export function loadPages(force = false) {
+	if (!force && pagesRequest !== null) {
+		return pagesRequest
 	}
-	return store.pages
+	if (!force && store.pages !== null) {
+		return Promise.resolve(store.pages)
+	}
+	const generation = ++pagesGeneration
+	const request = api.pages().then(({ pages, images }) => {
+		if (generation !== pagesGeneration) {
+			return pagesRequest ?? store.pages
+		}
+		store.images = images ?? []
+		store.pages = pages.sort(comparePaths)
+		return store.pages
+	}).finally(() => {
+		if (pagesRequest === request) {
+			pagesRequest = null
+		}
+	})
+	pagesRequest = request
+	return request
 }
 
-/** After a create, move, copy or delete: the tree and the pages again. */
-export async function changed() {
+/** Forgets the pages (another root): answers on their way are dropped. */
+function forgetPages() {
+	pagesGeneration++
+	pagesRequest = null
 	store.pages = null
+	store.images = null
+}
+
+/**
+ * The files wikilinks are found in, or null while they are not loaded (loadPages()). The same
+ * object (of the plain arrays) as long as they do not change, so its lookup is built once.
+ *
+ * @return {import('./markdown/wikilinks.js').WikiIndex|null}
+ */
+export function wikiIndex() {
+	if (store.pages === null || store.images === null) {
+		return null
+	}
+	const pages = toRaw(store.pages)
+	const images = toRaw(store.images)
+	if (index?.pages !== pages || index?.images !== images) {
+		index = { pages, images }
+	}
+	return index
+}
+
+/**
+ * After a create, move, copy or delete: the tree again, and the pages when they were loaded
+ * (the old ones serve until the new ones are there).
+ */
+export async function changed() {
+	if (store.pages !== null || pagesRequest !== null) {
+		loadPages(true).catch(() => {})
+	}
 	await reloadFolders()
 }
 

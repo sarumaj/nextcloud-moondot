@@ -92,6 +92,23 @@ class WikiService {
 	}
 
 	/**
+	 * Every image of the wiki, as wiki paths: what wikilinks embed (`![[photo.png]]`) by name.
+	 *
+	 * @return list<string>
+	 */
+	public function listImages(Wiki $wiki): array {
+		$paths = [];
+		foreach ($wiki->root()->searchByMime('image') as $node) {
+			$path = $wiki->pathOf($node);
+			if ($path !== null && $node instanceof File) {
+				$paths[] = $path;
+			}
+		}
+		sort($paths, SORT_STRING);
+		return array_values(array_unique($paths));
+	}
+
+	/**
 	 * @return array{path: string, name: string, content: string, etag: string, mtime: int, permissions: array{update: bool, create: bool, delete: bool}, propertyTypes: array<string, string>}
 	 * @throws WikiException
 	 */

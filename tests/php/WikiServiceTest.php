@@ -88,6 +88,12 @@ class WikiServiceTest extends FilesTestCase {
 		$this->assertSame(['Home.md', 'Notes/Recipes.md', 'page 10.md', 'page 9.md'], $this->service->listPages($this->wiki()));
 	}
 
+	public function testListsEveryImage(): void {
+		$this->addFile(self::W . '/Notes/attachments/Bed.png');
+		$this->addFile(self::W . '/logo.png');
+		$this->assertSame(['Notes/attachments/Bed.png', 'logo.png'], $this->service->listImages($this->wiki()));
+	}
+
 	public function testReadsAndSavesWithTheEtag(): void {
 		$page = $this->service->readPage($this->wiki(), 'Home.md');
 		$this->assertSame("# Home\n", $page['content']);

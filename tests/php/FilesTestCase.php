@@ -22,7 +22,8 @@ use PHPUnit\Framework\TestCase;
  * own classes do (OC\Files\Node\Folder and File, checked against a real server by
  * tests/server/check.sh): get() refuses a path with '..' with NotPermittedException and a
  * missing one with NotFoundException, paths are absolute ('/alice/files/...'), a folder's
- * listing holds its direct children, searchByMime() finds files at any depth, a write changes
+ * listing holds its direct children, searchByMime() finds files at any depth (by the type's
+ * first part when it has no `/`, as Nextcloud), a write changes
  * the etag.
  */
 abstract class FilesTestCase extends TestCase {
@@ -83,7 +84,7 @@ abstract class FilesTestCase extends TestCase {
 		$node->method('getEtag')->willReturnCallback(fn () => $this->files[$path]['etag'] ?? '');
 		$node->method('getMTime')->willReturn($info['mtime']);
 		$node->method('getSize')->willReturnCallback(fn () => strlen($this->files[$path]['content'] ?? ''));
-		$node->method('getMimetype')->willReturn($info['type'] === 'folder' ? 'httpd/unix-directory' : (str_ends_with($name, '.md') || str_ends_with($name, '.markdown') ? 'text/markdown' : 'application/octet-stream'));
+		$node->method('getMimetype')->willReturn($info['type'] === 'folder' ? 'httpd/unix-directory' : (str_ends_with($name, '.md') || str_ends_with($name, '.markdown') ? 'text/markdown' : (str_ends_with($name, '.png') ? 'image/png' : 'application/octet-stream')));
 		$node->method('isUpdateable')->willReturn($info['update']);
 		$node->method('isCreatable')->willReturn($info['create']);
 		$node->method('isDeletable')->willReturn($info['delete']);
@@ -120,7 +121,7 @@ abstract class FilesTestCase extends TestCase {
 			$node->method('searchByMime')->willReturnCallback(fn (string $mime) => array_values(array_filter(array_map(
 				fn (string $p) => $this->node($p),
 				array_values(array_filter(array_keys($this->files), static fn (string $p) => str_starts_with($p, $path . '/'))),
-			), static fn (Node $n) => $n->getMimetype() === $mime)));
+			), static fn (Node $n) => str_contains($mime, '/') ? $n->getMimetype() === $mime : str_starts_with($n->getMimetype(), $mime . '/'))));
 			$node->method('newFile')->willReturnCallback(function (string $relative, $content = null) use ($path) {
 				$this->addFile($this->child($path, $relative), (string)$content);
 				return $this->node($this->child($path, $relative));

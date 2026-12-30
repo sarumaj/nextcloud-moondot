@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { attachmentFolder, attachmentMarkdown, attachmentName, numbered, uploadAttachment } from '../../src/editor/attachments.js'
 import { labelEnd } from '../../src/editor/footnote.js'
 import { initialLayout, panes } from '../../src/editor/layout.js'
-import { headingOptions, linkContext, pageOptions } from '../../src/editor/links.js'
+import { headingOptions, linkContext, pageOptions, wikilinkContext, wikilinkOptions } from '../../src/editor/links.js'
 import { markdownSupport } from '../../src/editor/setup.js'
 import { outline } from '../../src/markdown/outline.js'
 import { linkDestination } from '../../src/paths.js'
@@ -46,6 +46,24 @@ describe('link autocomplete', () => {
 		const options = pageOptions(['Home.md', 'Notes/Recipes.md', 'Notes/My page (old).md', 'Projects/Garden/Plan.md'], 'Notes/Recipes.md')
 		expect(options.map((o) => o.apply)).toEqual(['../Home.md', 'My%20page%20%28old%29.md', '../Projects/Garden/Plan.md'])
 		expect(options[1].detail).toBe('My page (old)')
+	})
+
+	it('knows when a wikilink is typed', () => {
+		expect(wikilinkContext('see [[')).toEqual({ embed: false, target: '', heading: null })
+		expect(wikilinkContext('![[Bed')).toEqual({ embed: true, target: 'Bed', heading: null })
+		expect(wikilinkContext('[[Plan#So')).toEqual({ embed: false, target: 'Plan', heading: 'So' })
+		expect(wikilinkContext('[[Plan|text')).toBeNull()
+		expect(wikilinkContext('[[Plan]] and')).toBeNull()
+	})
+
+	it('offers wikilink targets by the shortest text that finds them again', () => {
+		const index = { pages: ['Home.md', 'Plan.md', 'Garden/Plan.md', 'Garden/Seeds.md', 'Old/Garden/Plan.md', 'Node.js.md'], images: ['assets/logo.svg'] }
+		const files = [...index.pages, ...index.images]
+		const from = (page) => wikilinkOptions(files, page, '', index).map((o) => o.apply)
+		// From Garden/Seeds.md the bare "Plan" is Garden/Plan.md: the root's needs a path.
+		expect(from('Garden/Seeds.md')).toEqual(['Home', '../Plan', 'Plan', 'Old/Garden/Plan', 'Node.js', 'logo.svg'])
+		expect(from('Home.md')).toEqual(['Plan', 'Garden/Plan', 'Seeds', 'Old/Garden/Plan', 'Node.js', 'logo.svg'])
+		expect(wikilinkOptions(['Plan.md'], 'Home.md', ']]', { pages: ['Plan.md'], images: [] })[0]).toEqual({ label: 'Plan', detail: '', apply: 'Plan]]' })
 	})
 
 	it('offers headings by their ids', () => {

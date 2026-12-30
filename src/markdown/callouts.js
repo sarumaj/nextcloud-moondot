@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { Tokenizer } from 'marked'
+import { escapeAttribute, escapeHtml } from './escape.js'
 
 /**
  * Obsidian's callouts: a blockquote whose first line is `[!type]`, optionally followed by `+`
@@ -51,11 +52,6 @@ const PLACEHOLDER = '<!-- moondot-callout -->'
  */
 export function defaultTitle(type) {
 	return type.charAt(0).toUpperCase() + type.slice(1)
-}
-
-/** @param {string} s */
-function escapeHtml(s) {
-	return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 }
 
 /**
@@ -111,7 +107,7 @@ export function callouts() {
 			renderer(token) {
 				const heading = token.title === null ? escapeHtml(defaultTitle(token.calloutType)) : this.parser.parseInline(token.title)
 				const content = this.parser.parse(token.tokens)
-				const attributes = `class="moondot-callout moondot-callout--${token.kind}" data-callout="${escapeHtml(token.calloutType)}"`
+				const attributes = `class="moondot-callout moondot-callout--${token.kind}" data-callout="${escapeAttribute(token.calloutType)}"`
 				// One element for the title, so its inline parts are not flex items of their own.
 				const label = `<span class="moondot-callout__label">${heading}</span>`
 				const inner = content.trim() === '' ? '' : `<div class="moondot-callout__content">\n${content}</div>\n`

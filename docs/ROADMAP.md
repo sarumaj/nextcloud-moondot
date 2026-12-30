@@ -20,6 +20,7 @@ more). *Pick* means the item needs a decision first (scope, a dependency, or a c
 | Link autocomplete after `](`, headings after `#`                       | editor                                |
 | Images and files by paste or drop                                      | editor (`attachments/` beside a page) |
 | German (du and Sie) and Polish                                         | `l10n/`                               |
+| Wikilinks (`[[Page#Heading\|text]]`) and image embeds, found by name   | view, preview, editor completion      |
 
 ## Ranked
 
@@ -36,9 +37,8 @@ more). *Pick* means the item needs a decision first (scope, a dependency, or a c
 | 9    | **Page history** from Nextcloud's file versions: list, show, compare, restore                                               | high   | M      | the versions DAV API; a diff view                                                                      |
 | 10   | **Templates and a new page from a template** (a `Templates` folder in the wiki, `{{date}}` and `{{title}}`)                 | medium | M      |                                                                                                        |
 | 11   | **Daily notes**: today's page in a chosen folder, from a template                                                           | medium | S      | after 10                                                                                               |
-| 12   | **Wikilinks** `[[Page]]`, `[[Page#Heading]]`, `[[Page\|text]]` with autocomplete                                            | high   | M      | *Pick*: DESIGN.md leaves Obsidian's links out; resolved by name like Obsidian (shortest path)          |
 | 13   | **Rename-safe links**: moving or renaming a page offers to update the links to it                                           | high   | L      | after 4 (same scan); relative links and wikilinks                                                      |
-| 14   | **Embeds** `![[Page]]` and `![[image.png]]`                                                                                 | medium | M      | after 12                                                                                               |
+| 14   | **Page embeds** `![[Page]]` (the page shown inside another; images are done)                                                | medium | M      | after 12 (done)                                                                                        |
 | 15   | **Smart Picker and link previews**: a page as a rich link in Talk, Text, Deck (reference provider)                          | medium | M      | `IReferenceProvider` + a small widget                                                                  |
 | 16   | **Table helpers** in the editor: add/remove row and column, align, format the table                                         | medium | M      |                                                                                                        |
 | 17   | **Scroll sync** between editor and preview in the two-pane layouts                                                          | low    | M      |                                                                                                        |

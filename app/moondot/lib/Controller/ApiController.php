@@ -78,7 +78,10 @@ class ApiController extends Controller {
 
 	#[NoAdminRequired]
 	public function pages(): JSONResponse {
-		return $this->run(fn (string $uid) => ['pages' => $this->wiki->listPages($this->roots->open($uid))]);
+		return $this->run(function (string $uid) {
+			$wiki = $this->roots->open($uid);
+			return ['pages' => $this->wiki->listPages($wiki), 'images' => $this->wiki->listImages($wiki)];
+		});
 	}
 
 	#[NoAdminRequired]
