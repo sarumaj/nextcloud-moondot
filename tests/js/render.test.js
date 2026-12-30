@@ -76,4 +76,26 @@ describe('splitFrontmatter', () => {
 		expect(splitFrontmatter('---\na: 1\n')).toBeNull()
 		expect(splitFrontmatter('----\na: 1\n---\n')).toBeNull()
 	})
+
+	it('reads the destinations link autocomplete writes as the same paths', () => {
+		const { html } = render('[a](../../a%26copy;.md) [b](abc%3Adef.md) [c](My%20page%20%28old%29.md)')
+		expect(html).toContain('data-page="a&amp;copy;.md"')
+		expect(html).toContain('data-page="Projects/Garden/abc:def.md"')
+		expect(html).toContain('data-page="Projects/Garden/My page (old).md"')
+	})
+
+	it('renders footnotes with working anchors', () => {
+		const { html, headings } = render('Text[^1].\n\n[^1]: The note.\n')
+		expect(html).toContain('id="footnote-ref-1"')
+		expect(html).toContain('href="#footnote-1"')
+		expect(html).toContain('<li id="footnote-1">')
+		expect(headings).toHaveLength(0)
+	})
+
+	it('keeps ids only on headings and footnotes', () => {
+		const { html } = render('<div id="footnote-x">a</div> <a id="footnote-y">b</a> <a id="app">c</a>')
+		expect(html).not.toContain('id="footnote-x"')
+		expect(html).toContain('id="footnote-y"')
+		expect(html).not.toContain('id="app"')
+	})
 })

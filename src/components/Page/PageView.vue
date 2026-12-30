@@ -16,7 +16,7 @@ import { api, davUrl } from '../../api.js'
 import { t } from '../../l10n.js'
 import { renderMarkdown, tableOfContents } from '../../markdown/render.js'
 import { basename, pageTitle } from '../../paths.js'
-import { pageHref } from '../../router.js'
+import { pageHref, routeTo } from '../../router.js'
 import { store } from '../../store.js'
 
 /** A page: its toolbar, title, rendered content, table of contents and previous/next. */
@@ -38,6 +38,7 @@ const rendered = computed(() => page.value
 			path: props.path,
 			fileUrl: (p) => davUrl(store.settings.root, p),
 			pageUrl: pageHref,
+			footnotes: t('Footnotes'),
 		})
 	: { html: '', headings: [] })
 const toc = computed(() => tableOfContents(rendered.value.headings))
@@ -133,6 +134,13 @@ defineExpose({ page, reload: load })
 					:aria-pressed="tocShown"
 					@click="toggleToc">
 					{{ tocShown ? t('Hide contents') : t('Show contents') }}
+				</NcButton>
+				<NcButton
+					v-if="page?.permissions?.update"
+					variant="primary"
+					class="page-view__edit"
+					:to="routeTo(path, 'item', '', { edit: null })">
+					{{ t('Edit') }}
 				</NcButton>
 				<slot name="actions" :page="page" />
 			</div>

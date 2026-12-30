@@ -3,12 +3,15 @@
 
 import DOMPurify from 'dompurify'
 import { Marked } from 'marked'
+import markedFootnote from 'marked-footnote'
 import { bodyOf } from '../frontmatter/split.js'
 import { isPage, resolve } from '../paths.js'
 import { createSlugger } from './slug.js'
 
 /** Tags a page may not bring into the app's page. */
 const FORBID_TAGS = ['style', 'form', 'button', 'textarea', 'select', 'option', 'iframe', 'frame', 'object', 'embed', 'link', 'meta', 'base', 'dialog', 'template']
+/** The ids of footnotes and their references (marked-footnote's), kept on links and items. */
+const FOOTNOTE_ID = /^footnote-(?:ref-)?[^\s]+$/
 const EXTERNAL = /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i
 
 /**
@@ -21,27 +24,31 @@ const EXTERNAL = /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i
 /**
  * Renders a page's Markdown (without its frontmatter) to safe HTML.
  *
- * - GFM (tables, task lists, strikethrough, autolinks), no line breaks on single newlines;
+ * - GFM (tables, task lists, strikethrough, autolinks) and footnotes (`[^1]`), no line
+ *   breaks on single newlines;
  * - headings get ids from one slugger, also returned for the table of contents;
  * - ```mermaid fences become placeholders (`.moondot-mermaid[data-source]`, URI-encoded) and other fences
  *   `<pre><code class="language-x">`, highlighted later (highlight.js is loaded on demand);
  * - relative images become WebDAV URLs of the wiki's files; relative links to pages get
  *   `data-page` (the app opens them), to other files `data-file` and the WebDAV URL; external
  *   links open in a new tab;
- * - DOMPurify with the HTML profile, without styles, forms and frames, and ids only on headings.
+ * - DOMPurify with the HTML profile, without styles, forms and frames, and ids only on
+ *   headings and footnotes (`footnote-…`).
  *
  * @param {string} text the page, with or without frontmatter
  * @param {object} options
  * @param {string} options.path the page's wiki path (links and images resolve from its folder)
  * @param {(path: string) => string} options.fileUrl the URL of a wiki file (WebDAV)
  * @param {(path: string) => string} options.pageUrl the app's URL of a page
+ * @param {string} [options.footnotes] the footnotes' heading (for screen readers)
  * @return {{html: string, headings: Heading[]}}
  */
-export function renderMarkdown(text, { path, fileUrl, pageUrl }) {
+export function renderMarkdown(text, { path, fileUrl, pageUrl, footnotes = 'Footnotes' }) {
 	const slug = createSlugger()
 	/** @type {Heading[]} */
 	const headings = []
 	const marked = new Marked({ gfm: true, breaks: false })
+	marked.use(markedFootnote({ description: footnotes }))
 	marked.use({
 		renderer: {
 			heading({ tokens, depth }) {
@@ -80,7 +87,7 @@ function sanitize(raw, { path, fileUrl, pageUrl }) {
 		}
 	})
 	purify.addHook('afterSanitizeAttributes', (node) => {
-		if (node.hasAttribute('id') && !/^H[1-6]$/.test(node.tagName)) {
+		if (node.hasAttribute('id') && !/^H[1-6]$/.test(node.tagName) && !(/^(?:A|LI)$/.test(node.tagName) && FOOTNOTE_ID.test(node.getAttribute('id')))) {
 			node.removeAttribute('id')
 		}
 		node.removeAttribute('name')

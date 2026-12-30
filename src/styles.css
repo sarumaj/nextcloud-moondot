@@ -136,27 +136,70 @@
 
 /* highlight.js, in the theme's colours (the editor's highlighting uses the same ones). */
 .hljs-comment,
-.hljs-quote { color: var(--color-text-maxcontrast); font-style: italic; }
+.hljs-quote { color: var(--moondot-hl-comment); font-style: italic; }
 .hljs-keyword,
 .hljs-selector-tag,
 .hljs-literal,
-.hljs-type { color: var(--color-element-error, #c9302c); }
+.hljs-deletion { color: var(--moondot-hl-keyword); }
 .hljs-string,
 .hljs-regexp,
-.hljs-addition { color: var(--color-element-success, #2d7b41); }
+.hljs-addition { color: var(--moondot-hl-string); }
 .hljs-number,
 .hljs-symbol,
-.hljs-bullet { color: var(--color-element-warning, #a37200); }
+.hljs-bullet { color: var(--moondot-hl-atom); }
 .hljs-title,
 .hljs-section,
-.hljs-function .hljs-title { color: var(--color-primary-element); font-weight: 600; }
+.hljs-function .hljs-title { color: var(--moondot-hl-function); font-weight: 600; }
 .hljs-attr,
 .hljs-attribute,
 .hljs-variable,
 .hljs-template-variable,
-.hljs-name { color: var(--color-element-info, #0071ad); }
-.hljs-meta,
-.hljs-built_in { color: var(--color-primary-element-text-dark, var(--color-primary-element)); }
-.hljs-deletion { color: var(--color-element-error, #c9302c); }
+.hljs-name { color: var(--moondot-hl-property); }
+.hljs-type,
+.hljs-built_in,
+.hljs-meta { color: var(--moondot-hl-type); }
 .hljs-emphasis { font-style: italic; }
 .hljs-strong { font-weight: bold; }
+
+/* Footnotes (marked-footnote): the section's heading is for screen readers only. */
+.moondot-markdown .footnotes {
+	margin-top: 2em;
+	padding-top: 1em;
+	border-top: 1px solid var(--color-border);
+	font-size: 0.9em;
+}
+
+.moondot-markdown .sr-only {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+.moondot-markdown [data-footnote-ref] {
+	text-decoration: none;
+}
+
+/*
+ * The colours of code, in the editor (editor/theme.js) and in pages (highlight.js above), from
+ * Nextcloud's theme: they follow the light and dark theme as the variables do. Set below the body, where Nextcloud sets its own.
+ */
+#moondot {
+	--moondot-hl-heading: var(--color-main-text);
+	--moondot-hl-link: var(--color-primary-element);
+	--moondot-hl-quote: var(--color-text-maxcontrast);
+	--moondot-hl-code: var(--color-main-text);
+	--moondot-hl-mark: var(--color-text-maxcontrast);
+	--moondot-hl-atom: var(--color-warning-text, var(--color-warning));
+	--moondot-hl-keyword: var(--color-error-text, var(--color-error));
+	--moondot-hl-string: var(--color-success-text, var(--color-success));
+	--moondot-hl-comment: var(--color-text-maxcontrast);
+	--moondot-hl-type: var(--color-info-text, var(--color-info));
+	--moondot-hl-function: var(--color-primary-element);
+	--moondot-hl-property: var(--color-info-text, var(--color-info));
+	--moondot-selection: var(--color-primary-element-light);
+	--moondot-match: color-mix(in srgb, var(--color-warning) 30%, transparent);
+	--moondot-match-current: color-mix(in srgb, var(--color-warning) 60%, transparent);
+}

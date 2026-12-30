@@ -3,6 +3,7 @@
 
 import { generateUrl } from '@nextcloud/router'
 import { createRouter, createWebHistory } from 'vue-router'
+import { leaveGuard } from './unsaved.js'
 
 /**
  * The app's URLs: /apps/moondot/ (the root folder), /apps/moondot/p/<wiki path> (a page or
@@ -17,6 +18,8 @@ export const router = createRouter({
 	],
 	scrollBehavior: () => false,
 })
+
+router.beforeEach(leaveGuard)
 
 /**
  * The app's base as the browser has it: with /index.php or without (both reach the app when
@@ -48,13 +51,14 @@ export function target(route) {
  * @param {string} path
  * @param {'folder'|'item'} type
  * @param {string} hash '#heading' or ''
+ * @param {Record<string, string|null>} [query] `{edit: null}` for the editor (`?edit`)
  */
-export function routeTo(path, type = 'item', hash = '') {
+export function routeTo(path, type = 'item', hash = '', query = undefined) {
 	if (type === 'folder' && path === '') {
-		return { path: '/', hash }
+		return { path: '/', hash, query }
 	}
 	const encoded = path.split('/').map(encodeURIComponent).join('/')
-	return { path: `/p/${encoded}${type === 'folder' ? '/' : ''}`, hash }
+	return { path: `/p/${encoded}${type === 'folder' ? '/' : ''}`, hash, query }
 }
 
 /**

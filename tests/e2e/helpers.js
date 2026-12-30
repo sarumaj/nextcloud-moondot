@@ -25,6 +25,25 @@ export async function setRoot(page, root = '/Wiki') {
 	expect(response.ok()).toBeTruthy()
 }
 
+/**
+ * Calls the app's API as the signed-in user (with the page's CSRF token) and gives its JSON.
+ *
+ * @param {import('@playwright/test').Page} page
+ * @param {string} method
+ * @param {string} endpoint after /api/v1/
+ * @param {object} [data]
+ */
+export async function api(page, method, endpoint, data = undefined) {
+	const token = await page.evaluate(() => window.OC.requestToken)
+	const response = await page.request.fetch(`/index.php/apps/moondot/api/v1/${endpoint}`, {
+		method,
+		headers: { requesttoken: token },
+		data,
+	})
+	expect(response.ok(), `${method} ${endpoint}: ${response.status()}`).toBeTruthy()
+	return response.json()
+}
+
 /** The tree's row of a name. */
 export const row = (page, name) => page.locator('.tree-item__row', { hasText: name }).first()
 

@@ -4,7 +4,9 @@
 import { createApp } from 'vue'
 import App from './App.vue'
 import { router } from './router.js'
+import { beforeUnload } from './unsaved.js'
 
 import './styles.css'
 
+window.addEventListener('beforeunload', beforeUnload)
 createApp(App).use(router).mount('#moondot')

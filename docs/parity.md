@@ -107,6 +107,21 @@ beyond the pane):
 
 ![Unsaved changes](parity/upstream-07c-discard-dialog.png)
 
+Moondot, side by side (checked by `tests/e2e/editor.spec.js`, which also checks the other
+layouts, the highlighting, saving, the conflict and the dialog):
+
+![Moondot: the editor side by side](parity/moondot-editor.png)
+
+![Moondot: Markdown highlighting](parity/moondot-editor-syntax.png)
+
+![Moondot: the editor in the dark theme](parity/moondot-editor-dark.png)
+
+![Moondot: changed elsewhere](parity/moondot-conflict.png)
+
+![Moondot: unsaved changes](parity/moondot-unsaved.png)
+
+![Moondot: the editor on a phone](parity/moondot-editor-phone.png)
+
 ## Creating and managing files
 
 ![The create menu](parity/upstream-09-create-menu.png)

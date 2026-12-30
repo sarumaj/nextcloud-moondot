@@ -1,6 +1,6 @@
 # Home
 
-Welcome to the **family wiki**. See [Garden plan](Projects/Garden/Plan.md) and [Recipes](Notes/Recipes.md).
+Welcome to the **wiki**. See [Garden plan](Projects/Garden/Plan.md) and [Recipes](Notes/Recipes.md).
 
 ## Lists
 
