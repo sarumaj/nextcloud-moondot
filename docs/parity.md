@@ -83,10 +83,16 @@ beyond the pane):
 
 | Id  | Behaviour                                                                                        | Moondot                               |
 | --- | ------------------------------------------------------------------------------------------------ | ------------------------------------- |
-| F-1 | The YAML frontmatter is rendered as Markdown: a rule, then its lines as text and a list (below). | new: the properties panel (DESIGN.md) |
+| F-1 | The YAML frontmatter is rendered as Markdown: a rule, then its lines as text and a list (below). | fix: the properties panel (DESIGN.md) |
 | F-2 | Search finds text in the frontmatter as content.                                                 | keep, and tags and aliases as such    |
 
 ![Frontmatter rendered as Markdown](parity/upstream-05-frontmatter-raw.png)
+
+Moondot (checked by `tests/e2e/properties.spec.js`):
+
+![Moondot: the properties of a page](parity/moondot-properties-view.png)
+
+![Moondot: the properties in the editor](parity/moondot-properties-editor.png)
 
 ## Editing
 

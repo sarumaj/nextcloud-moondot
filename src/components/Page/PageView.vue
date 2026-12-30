@@ -8,11 +8,14 @@ import { useRoute } from 'vue-router'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
+import PropertiesPanel from '../Properties/PropertiesPanel.vue'
 import MarkdownContent from './MarkdownContent.vue'
 import PrevNext from './PrevNext.vue'
 import TableOfContents from './TableOfContents.vue'
 import WikiBreadcrumbs from './WikiBreadcrumbs.vue'
 import { api, davUrl } from '../../api.js'
+import { parseProperties, propertyTypes } from '../../frontmatter/properties.js'
+import { splitFrontmatter } from '../../frontmatter/split.js'
 import { t } from '../../l10n.js'
 import { renderMarkdown, tableOfContents } from '../../markdown/render.js'
 import { basename, pageTitle } from '../../paths.js'
@@ -24,6 +27,7 @@ const props = defineProps({
 	path: { type: String, required: true },
 })
 
+const emit = defineEmits(['tag'])
 const route = useRoute()
 const page = ref(null)
 const loading = ref(true)
@@ -42,6 +46,12 @@ const rendered = computed(() => page.value
 		})
 	: { html: '', headings: [] })
 const toc = computed(() => tableOfContents(rendered.value.headings))
+
+// The properties, with the types the vault recorded (the API reads them).
+const properties = computed(() => {
+	const split = page.value ? splitFrontmatter(page.value.content) : null
+	return split ? parseProperties(split.yaml, propertyTypes(page.value)) : { ok: true, properties: [] }
+})
 
 async function load() {
 	loading.value = true
@@ -153,6 +163,10 @@ defineExpose({ page, reload: load })
 					<h1 class="page-view__title">
 						{{ pageTitle(basename(path)) }}
 					</h1>
+					<PropertiesPanel
+						:properties="properties.properties"
+						:error="properties.ok ? '' : properties.error"
+						@tag="(tag) => emit('tag', tag)" />
 					<slot name="beforeContent" :page="page" />
 					<MarkdownContent :html="rendered.html" @heading="goTo" />
 					<PrevNext :path="path" />

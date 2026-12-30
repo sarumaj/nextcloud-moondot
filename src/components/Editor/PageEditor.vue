@@ -17,11 +17,14 @@ import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import ConflictDialog from '../Dialogs/ConflictDialog.vue'
 import MarkdownContent from '../Page/MarkdownContent.vue'
 import WikiBreadcrumbs from '../Page/WikiBreadcrumbs.vue'
+import PropertiesPanel from '../Properties/PropertiesPanel.vue'
 import CodeEditor from './CodeEditor.vue'
 import FormatBar from './FormatBar.vue'
 import { api, davUrl, upload } from '../../api.js'
 import { attachmentMarkdown, uploadAttachment } from '../../editor/attachments.js'
 import { initialLayout, LAYOUTS, panes } from '../../editor/layout.js'
+import { composePage, parseProperties, propertyTypes } from '../../frontmatter/properties.js'
+import { splitFrontmatter } from '../../frontmatter/split.js'
 import { t } from '../../l10n.js'
 import * as format from '../../markdown/format.js'
 import { outline } from '../../markdown/outline.js'
@@ -34,7 +37,9 @@ import { unsaved } from '../../unsaved.js'
 /**
  * The editor of a page (`?edit`): the formatting bar, CodeMirror and the preview in the
  * user's layout, saving with the version check and its conflict dialog, link autocomplete,
- * and pasted or dropped files uploaded as attachments.
+ * pasted or dropped files uploaded as attachments, and the properties panel: the editor holds
+ * the body alone and the frontmatter is written back on save (all of it in the editor after
+ * Edit as YAML, or when it cannot be read).
  */
 const props = defineProps({
 	path: { type: String, required: true },
@@ -45,9 +50,64 @@ const editor = ref(null)
 const previewPane = ref(null)
 const loading = ref(true)
 const error = ref('')
-/** The text as saved (or loaded); `text` is the editor's. */
+/** The page as saved (or loaded); `text` is the editor's: the body, or all in YAML mode. */
 const original = ref('')
 const text = ref('')
+/** What the editor starts with; a new `editorKey` starts it again (no undo across). */
+const initialText = ref('')
+const editorKey = ref(0)
+
+// The properties: the page as read (split, parsed), the properties now, and the YAML mode.
+const split = ref(null)
+const parsed = ref(null)
+const properties = ref([])
+const yamlMode = ref(false)
+const yamlError = ref('')
+let types = {}
+/** The page as it would be saved. */
+const composed = computed(() => (yamlMode.value ? text.value : composePage(split.value, parsed.value, properties.value, text.value)))
+
+/**
+ * Takes a page's text as the one read: its properties into the panel, its body (or all of it,
+ * when its YAML cannot be read or in YAML mode) into the editor.
+ *
+ * @param {string} content
+ * @return {string} what the editor shows
+ */
+function take(content) {
+	original.value = content
+	if (yamlMode.value) {
+		return content
+	}
+	split.value = splitFrontmatter(content)
+	parsed.value = split.value ? parseProperties(split.value.yaml, types) : null
+	if (parsed.value && !parsed.value.ok) {
+		yamlMode.value = true
+		yamlError.value = parsed.value.error
+		return content
+	}
+	properties.value = parsed.value ? parsed.value.properties.map((p) => ({ ...p })) : []
+	return split.value ? split.value.body : content
+}
+
+/** Ctrl+S (Cmd+S) saves in the panel's fields too, as in the editor. */
+function onPanelKey(event) {
+	if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 's') {
+		event.preventDefault()
+		save()
+	}
+}
+
+/** Edit as YAML: the whole page, frontmatter and all, in the editor from now on. */
+async function editAsYaml() {
+	const page = composed.value
+	yamlMode.value = true
+	initialText.value = page
+	text.value = page
+	editorKey.value++
+	await nextTick()
+	editor.value?.focus()
+}
 const etag = ref('')
 const readOnly = ref(false)
 /** '', 'saving', 'saved', 'failed' */
@@ -57,7 +117,7 @@ const conflict = ref(null)
 
 /** Uploads not yet linked: their placeholders are in the text. */
 const pendingUploads = ref(0)
-const dirty = computed(() => text.value !== original.value)
+const dirty = computed(() => composed.value !== original.value)
 // A save on its way or an upload not yet linked counts as unsaved too: leaving then (or an
 // undo back to the saved text meanwhile) would lose what the user did.
 watch([dirty, status, pendingUploads], () => {
@@ -116,14 +176,14 @@ let previewDue = 0
 function renderPreview() {
 	previewTimer = null
 	previewDue = Date.now() + 300
-	preview.value = renderMarkdown(text.value, {
+	preview.value = renderMarkdown(composed.value, {
 		path: props.path,
 		fileUrl: (p) => davUrl(store.settings.root, p),
 		pageUrl: pageHref,
 		footnotes: t('Footnotes'),
 	})
 }
-watch([text, () => shown.value.preview], ([, visible]) => {
+watch([composed, () => shown.value.preview], ([, visible]) => {
 	if (!visible || previewTimer) {
 		return
 	}
@@ -138,7 +198,7 @@ function previewHeading(id) {
 
 // The contents while editing: the source's headings and their lines while the editor is
 // shown, else the preview's headings and their ids.
-const contents = computed(() => (shown.value.editor ? outline(text.value) : preview.value.headings)
+const contents = computed(() => (shown.value.editor ? outline(text.value, yamlMode.value) : preview.value.headings)
 	.filter((heading) => heading.level <= 3))
 /** @param {{line?: number, id?: string}} heading */
 function goToHeading(heading) {
@@ -154,8 +214,9 @@ async function load() {
 	error.value = ''
 	try {
 		const page = await api.page(props.path)
-		original.value = page.content
-		text.value = page.content
+		types = propertyTypes(page)
+		text.value = take(page.content)
+		initialText.value = text.value
 		etag.value = page.etag
 		readOnly.value = !page.permissions?.update
 		renderPreview()
@@ -173,12 +234,15 @@ async function save() {
 	if (!dirty.value || status.value === 'saving' || pendingUploads.value > 0 || readOnly.value) {
 		return
 	}
-	const content = text.value
+	const content = composed.value
 	status.value = 'saving'
 	try {
 		const result = await api.savePage(props.path, content, etag.value)
 		etag.value = result.etag
 		original.value = content
+		// The page as read stays what the properties are written against: the writer gives the
+		// saved bytes again for what was saved, and the editor's text keeps its meaning (a
+		// frontmatter typed into the body of a page without one stays in the body).
 		status.value = 'saved'
 	} catch (e) {
 		if (e.status === 409 && e.data?.etag) {
@@ -202,17 +266,25 @@ async function overwrite() {
 
 async function reload() {
 	conflict.value = null
-	const before = text.value
+	const before = composed.value
 	try {
 		const page = await api.page(props.path)
-		if (text.value !== before) {
+		if (composed.value !== before) {
 			// Typed while the page was fetched: that text is not replaced unasked.
 			showError(t('The page was not reloaded: it was changed while loading. Save again to choose.'))
 			return
 		}
 		etag.value = page.etag
-		original.value = page.content
-		editor.value.replaceAll(page.content)
+		const wasYaml = yamlMode.value
+		const shown = take(page.content)
+		if (yamlMode.value && !wasYaml) {
+			// The reloaded frontmatter cannot be read: the whole page in a new editor.
+			initialText.value = shown
+			text.value = shown
+			editorKey.value++
+		} else {
+			editor.value.replaceAll(shown)
+		}
 		status.value = ''
 	} catch (e) {
 		showError(e.message)
@@ -265,7 +337,7 @@ const links = {
 	pages: () => loadPages(),
 	async headings(destination) {
 		if (destination === '') {
-			return renderMarkdown(text.value, { path: props.path, fileUrl: () => '', pageUrl: () => '' }).headings
+			return renderMarkdown(composed.value, { path: props.path, fileUrl: () => '', pageUrl: () => '' }).headings
 		}
 		let target
 		try {
@@ -401,14 +473,26 @@ function onFiles(files, pos) {
 			<NcNoteCard v-if="readOnly" type="info" class="page-editor__note">
 				{{ t('You may only read this page.') }}
 			</NcNoteCard>
+			<div v-if="!yamlMode || yamlError" class="page-editor__properties" @keydown="onPanelKey">
+				<PropertiesPanel
+					v-if="!yamlMode"
+					v-model:properties="properties"
+					:editable="!readOnly"
+					@editYaml="editAsYaml" />
+				<NcNoteCard v-else type="warning">
+					{{ t('The properties could not be read: {error}', { error: yamlError }) }}
+					{{ t('The frontmatter is shown in the editor as YAML.') }}
+				</NcNoteCard>
+			</div>
 			<FormatBar v-if="shown.editor && !readOnly" @format="applyFormat" />
 			<div
 				class="page-editor__panes"
 				:class="[`page-editor__panes--${shown.direction}`, { 'page-editor__panes--preview-first': shown.previewFirst, 'page-editor__panes--two': shown.editor && shown.preview }]">
 				<div v-show="shown.editor" class="page-editor__editor">
 					<CodeEditor
+						:key="editorKey"
 						ref="editor"
-						:initial="original"
+						:initial="initialText"
 						:readOnly="readOnly"
 						:label="t('Write the page in Markdown')"
 						:links="links"
@@ -483,6 +567,18 @@ function onFiles(files, pos) {
 
 .page-editor__note {
 	margin: 8px 16px;
+}
+
+.page-editor__properties {
+	flex: 0 1 auto;
+	max-height: 40vh;
+	padding: 0 16px;
+	overflow: auto;
+}
+
+.page-editor__properties :deep(.properties) {
+	margin-bottom: 0;
+	border-bottom: none;
 }
 
 .page-editor__panes {
