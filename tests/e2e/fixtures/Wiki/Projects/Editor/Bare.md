@@ -1,0 +1,3 @@
+# Bare
+
+No properties yet.

@@ -40,6 +40,14 @@
   clears the search; Escape or × clears it; the arrow keys move through the results; the last ten
   searches whose result was opened are offered when the empty box has the focus.
 
+- **properties:** Obsidian's properties (the YAML frontmatter) in a panel above the page that
+  folds: tags as chips that search for the tag, aliases, lists, numbers, check boxes, dates and
+  times in the user's locale, typed as the vault recorded them (`.obsidian/types.json`) or by
+  their value; in the editor a field per type, a menu to change the type or remove the property,
+  Add property and Edit as YAML. Only what changed is written back: the other properties keep
+  their bytes, comments and order; YAML that does not parse is shown as a warning and edited as
+  text; nested values are shown as read-only YAML and kept.
+
 ### Fixed
 
 - **tree:** a long file or folder name no longer pushes the navigation sideways: it is cut with an

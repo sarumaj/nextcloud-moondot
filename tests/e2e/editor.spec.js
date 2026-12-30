@@ -45,8 +45,6 @@ test('Markdown highlighting: GFM, code in its language, frontmatter, footnotes, 
 	// Code in its own language: Python's keyword and string have colours of their own.
 	await expect.poll(async () => (await styleOf(page, 'def')).color).not.toBe(main)
 	expect((await styleOf(page, '# a comment')).color).not.toBe((await styleOf(page, 'def')).color)
-	// The frontmatter as YAML: a key is highlighted.
-	expect((await styleOf(page, 'rating')).color).not.toBe(main)
 	// Footnotes: the reference and the definition's label.
 	expect((await styleOf(page, /^note$/)).color).toBe(link.color)
 	// HTML tags.
@@ -56,6 +54,11 @@ test('Markdown highlighting: GFM, code in its language, frontmatter, footnotes, 
 	await expect(preview.locator('.footnotes li')).toContainText('The footnote\'s text')
 	await expect(preview).not.toContainText('rating')
 	await shot(page, 'editor-syntax-light')
+	// The frontmatter is in the properties panel; Edit as YAML shows it highlighted as YAML.
+	await expect(editor(page)).not.toContainText('rating')
+	await page.getByRole('button', { name: 'Properties menu' }).click()
+	await page.getByRole('menuitem', { name: 'Edit as YAML' }).click()
+	expect((await styleOf(page, 'rating')).color).not.toBe(main)
 
 	// Nextcloud's dark theme: the editor follows it.
 	const before = await editor(page).evaluate((element) => getComputedStyle(element.closest('.cm-editor')).backgroundColor)

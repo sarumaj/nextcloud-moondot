@@ -7,14 +7,15 @@
  * underlined with `===`) are left out.
  *
  * @param {string} text the page
+ * @param {boolean} [frontmatter] whether the text may start with frontmatter (false: the body alone)
  * @return {{level: number, text: string, line: number}[]} `line` 1-based
  */
-export function outline(text) {
+export function outline(text, frontmatter = true) {
 	const lines = text.split(/\r?\n/)
 	const headings = []
 	let fence = null
 	let i = 0
-	if (/^---[ \t]*$/.test(lines[0] ?? '')) {
+	if (frontmatter && /^---[ \t]*$/.test(lines[0] ?? '')) {
 		const close = lines.findIndex((line, index) => index > 0 && /^(?:---|\.\.\.)[ \t]*$/.test(line))
 		if (close > 0) {
 			i = close + 1

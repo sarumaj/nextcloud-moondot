@@ -3,6 +3,7 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup>
+import { emit } from '@nextcloud/event-bus'
 import { computed, defineAsyncComponent, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import NcAppContent from '@nextcloud/vue/components/NcAppContent'
@@ -24,7 +25,7 @@ import SearchResults from './components/Search/SearchResults.vue'
 import { t } from './l10n.js'
 import { isPage } from './paths.js'
 import { target } from './router.js'
-import { search } from './search.js'
+import { search, setQuery } from './search.js'
 import { loadFolder, loadSettings, reveal, store } from './store.js'
 
 // CodeMirror and the languages are loaded when a page is first edited.
@@ -61,6 +62,19 @@ watch(() => store.settings.root, async (root) => {
 	}
 })
 
+/**
+ * A tag of the properties: its `#tag` search, in the navigation (opened on a phone, where it is
+ * a drawer).
+ *
+ * @param {string} tag
+ */
+function searchTag(tag) {
+	setQuery(`#${tag}`, true)
+	if (window.innerWidth < 1024) {
+		emit('toggle-navigation', { open: true })
+	}
+}
+
 onMounted(async () => {
 	try {
 		await loadSettings()
@@ -90,7 +104,11 @@ onMounted(async () => {
 			<NcEmptyContent v-else-if="loadError" :name="loadError" />
 			<FirstRun v-else-if="!store.settings.root" />
 			<PageEditor v-else-if="kind === 'page' && editing" :key="`edit:${current.path}`" :path="current.path" />
-			<PageView v-else-if="kind === 'page'" :key="current.path" :path="current.path" />
+			<PageView
+				v-else-if="kind === 'page'"
+				:key="current.path"
+				:path="current.path"
+				@tag="searchTag" />
 			<ResourceView v-else-if="kind === 'resource'" :path="current.path" :fromPage="lastPage" />
 			<FolderView v-else :path="current.path" />
 		</NcAppContent>

@@ -1,3 +1,5 @@
 # Pictures in Git LFS. info.xml and the README link them by their /media/ URLs, which serve the
 # file; /raw/ would serve the LFS pointer.
 *.png filter=lfs diff=lfs merge=lfs -text
+# Test fixtures keep their line ends (one is CRLF on purpose).
+tests/js/fixtures/** -text

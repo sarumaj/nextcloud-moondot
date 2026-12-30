@@ -287,10 +287,11 @@ closing fences with their line ends, the YAML between them, and the body.
 **Reading:** the YAML is parsed with the `yaml` library (YAML 1.2, core schema). Each top-level
 key becomes a property; its type is, in this order:
 
-1. `tags`, `aliases`, `cssclasses` (and the old `tag`, `alias`, `cssclass`): lists;
+1. `tags`, `aliases`, `cssclasses` (and the old `tag`, `alias`, `cssclass`): lists (a text is
+   cut at commas, tags at spaces too, as Obsidian reads it);
 2. the type Obsidian recorded in the vault, when the wiki root (or a folder above the page, up
-   to the root) has `.obsidian/types.json` (`text`, `multitext`, `number`, `checkbox`, `date`,
-   `datetime`, `tags`, `aliases`);
+   to the root) has `.obsidian/types.json`, which the API reads with the page (`text`,
+   `multitext`, `number`, `checkbox`, `date`, `datetime`, `tags`, `aliases`);
 3. else the value's shape: a sequence a list, a boolean a checkbox, a number a number,
    `YYYY-MM-DD` a date, `YYYY-MM-DDTHH:mm[:ss]` a date and time, everything else text; an empty
    value is text.
@@ -303,12 +304,13 @@ text, so nothing is lost.
 **The panel:** above the page, collapsible like Obsidian's. In the view it shows the values
 (tags as chips that start a `#tag` search, dates in the user's locale, check boxes read-only).
 In the editor each property is a field for its type (text, a list of chips, number, check box,
-date, date and time), with a menu to remove it, and *Add property* (a name and a type). The
+date, date and time), with a menu to change its type (the value converted as far as it goes) or
+remove it, and *Add property* (a name and a type). The
 editor holds the body alone; the frontmatter is written back on save. *Edit as YAML* in the
 panel's menu shows the frontmatter in the editor instead (highlighted as YAML), for what the
 fields cannot express; the panel then waits until the editor is closed.
 
-**Writing:** `frontmatter/write.js` changes only what changed. The YAML is cut into one block per
+**Writing:** `frontmatter/properties.js` changes only what changed. The YAML is cut into one block per
 top-level key (its line and the indented lines and comments that follow). On save:
 
 - unchanged properties keep their bytes exactly (quoting, comments, order, flow or block style);

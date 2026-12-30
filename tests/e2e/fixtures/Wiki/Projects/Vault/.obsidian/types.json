@@ -1,0 +1,7 @@
+{
+  "types": {
+    "rating": "number",
+    "when": "text",
+    "count": "number"
+  }
+}
