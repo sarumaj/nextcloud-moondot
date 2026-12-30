@@ -39,7 +39,7 @@ function texts() {
 
 const placeholders = (text) => [...String(text).matchAll(/\{\w+\}|%[sd]/g)].map((m) => m[0]).sort()
 
-describe.each(['de', 'pl'])('%s', (language) => {
+describe.each(['de', 'de_DE', 'pl'])('%s', (language) => {
 	const bundle = JSON.parse(readFileSync(join(root, 'app', 'moondot', 'l10n', `${language}.json`), 'utf8'))
 	const script = readFileSync(join(root, 'app', 'moondot', 'l10n', `${language}.js`), 'utf8')
 
@@ -60,5 +60,27 @@ describe.each(['de', 'pl'])('%s', (language) => {
 	it('has the same texts in the .js as in the .json', () => {
 		const registered = JSON.parse(script.slice(script.indexOf('{'), script.lastIndexOf('}') + 1))
 		expect(registered).toEqual(bundle.translations)
+	})
+})
+
+// Nextcloud's two German: de addresses the user as du, de_DE (Deutsch (Sie)) as Sie; it picks
+// one by the user's language setting.
+describe('de_DE', () => {
+	const read = (language) => JSON.parse(readFileSync(join(root, 'app', 'moondot', 'l10n', `${language}.json`), 'utf8')).translations
+	const informal = /\b(du|dich|dir|dein\w*)\b|\b(Versuche|Wähle|Gib|Richte|Speichere|Schreibe|Möchtest|hast|darfst)\b/i
+
+	it('says Sie, never du', () => {
+		const formal = read('de_DE')
+		expect(Object.values(formal).flat().filter((text) => informal.test(text))).toEqual([])
+	})
+
+	it('differs from de only where de says du', () => {
+		const de = read('de')
+		const formal = read('de_DE')
+		for (const [text, translation] of Object.entries(formal)) {
+			if (JSON.stringify(translation) !== JSON.stringify(de[text])) {
+				expect(informal.test([de[text]].flat().join(' ')), text).toBe(true)
+			}
+		}
 	})
 })

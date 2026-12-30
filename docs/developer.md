@@ -80,6 +80,37 @@ tag's release with the version's changelog section as its text. With the reposit
 archive is signed and published on the Nextcloud app store; the variable `NC_APPSTORE=false`
 keeps it off the store.
 
+### The app store, once
+
+Before the first release reaches the store, the app needs a certificate and an entry there:
+
+1. Make the app's key and a certificate request:
+   `openssl req -nodes -newkey rsa:4096 -keyout moondot.key -out moondot.csr -subj "/CN=moondot"`.
+   Keep `moondot.key` secret; it signs every release.
+2. Open a pull request with `moondot.csr` to
+   [nextcloud/app-certificate-requests](https://github.com/nextcloud/app-certificate-requests)
+   (the file at `moondot/moondot.csr`, as the repository's README asks). Once it is merged,
+   its reviewers add the signed `moondot.crt` there.
+3. Register the app on [apps.nextcloud.com](https://apps.nextcloud.com/developer/apps/new) with
+   that certificate and the signature of its id:
+   `echo -n "moondot" | openssl dgst -sha512 -sign moondot.key | openssl base64`.
+4. Create an API token in the store account's settings.
+5. In the repository's settings, add the secrets `NC_APP_SIGNING_KEY` (the content of
+   `moondot.key`) and `NC_APPSTORE_TOKEN` (the token). The next tag is then signed and
+   published.
+
+The store shows `appinfo/info.xml`'s name, summary and description in English, German and
+Polish, its categories, links and screenshots (the files in `screenshots/`, by their URLs on
+`main`, which need no sign-in). CI checks the file against the store's schema.
+
+## Translations
+
+`app/moondot/l10n/` has German twice, as Nextcloud has it: `de` says *du*, `de_DE` (*Deutsch
+(Sie)*) says *Sie*. Nextcloud picks one by the user's language setting. Polish is `pl`. Each
+language has a `.json` and a `.js` with the same texts. `tests/js/l10n.test.js` fails when a
+text of the app (`t()` and `n()` in `src/`, `$l->t()` in `lib/`) has no translation, when a
+placeholder is missing, or when `de_DE` uses *du*.
+
 Renovate updates `@playwright/test` and the Playwright image in `tests/e2e/run.sh` in one pull
 request (`renovate.json`, group "Playwright"); `run.sh` refuses to run an image of another
 version than the package's.
