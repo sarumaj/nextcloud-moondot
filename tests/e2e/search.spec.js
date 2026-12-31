@@ -121,10 +121,20 @@ test("Nextcloud's unified search finds the wiki's pages and opens them in the ap
 	expect(ocs.data.name).toBe('Wiki pages')
 	const plan = ocs.data.entries.find((entry) => entry.title === 'Plan')
 	expect(plan.resourceUrl).toMatch(/\/apps\/moondot\/p\/Projects\/Garden\/Plan\.md$/)
-	// The header's search lists them too; a result opens the page.
-	await page.getByRole('combobox', { name: 'Apps, files, messages, and more' }).click()
+	// The header's search lists them too; a result opens the page. Nextcloud 33 and later have
+	// a combobox in the header with a listbox per provider; 32 a button opening a dialog with a
+	// text field and a list per provider.
+	const combobox = page.getByRole('combobox', { name: 'Apps, files, messages, and more' })
+	const opener = page.getByRole('button', { name: 'Unified search' })
+	await expect(combobox.or(opener).first()).toBeVisible()
+	if (await combobox.isVisible()) {
+		await combobox.click()
+	} else {
+		await opener.click()
+		await expect(page.getByRole('dialog', { name: 'Unified search' }).getByRole('textbox')).toBeFocused()
+	}
 	await page.keyboard.type('garden')
-	const wiki = page.getByRole('listbox', { name: 'Wiki pages' })
+	const wiki = page.getByRole('listbox', { name: 'Wiki pages' }).or(page.getByRole('list', { name: 'Wiki pages' }))
 	const entry = wiki.getByRole('link', { name: /^Plan/ })
 	await expect(entry).toBeVisible({ timeout: 15000 })
 	// A content match reads as text, not as Markdown.
