@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.1.0 - 2026-12-31
+
 ### Added
 
 - **api:** the wiki's JSON API on Nextcloud's Files API: the wiki root and the editor layout per

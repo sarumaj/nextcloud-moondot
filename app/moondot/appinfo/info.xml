@@ -39,7 +39,7 @@ Wählen Sie den Ordner in der App; sonst ist nichts einzurichten.]]></descriptio
 - **Pliki**: tworzenie, wysyłanie, zmiana nazwy, przenoszenie przeciągnięciem, duplikowanie, pobieranie i usuwanie, wszystko z Twoimi uprawnieniami w Nextcloud
 
 Wybierz folder w aplikacji; nic więcej nie trzeba konfigurować.]]></description>
-    <version>0.0.0</version>
+    <version>0.1.0</version>
     <licence>agpl</licence>
     <author>Dawid Ciepiela</author>
     <namespace>Moondot</namespace>
