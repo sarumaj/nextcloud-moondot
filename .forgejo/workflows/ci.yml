@@ -80,7 +80,7 @@ jobs:
       # (dawid/ci-actions), also when tests failed; not when an earlier step failed.
       - name: Test report
         if: always() && steps.tests.outcome != 'skipped'
-        uses: https://git.ciepiela.org/dawid/ci-actions/test-report@4869f03a10a729307c98de0391a25177eef06855 # main
+        uses: https://git.ciepiela.org/dawid/ci-actions/test-report@a2027cf7b2d0eab0206166c418d3c9e9e97479f2 # main
         with:
           junit: /tmp/phpunit.xml
           name: CI / php (${{ matrix.ocp }})
@@ -102,13 +102,13 @@ jobs:
       # On Renovate's branches the regenerate bot commits the files these checks compare
       # (.forgejo/regenerate.yml); regenerate-wait lets the check wait for it there.
       - name: Check the coding standard
-        uses: https://git.ciepiela.org/dawid/ci-actions/regenerate-wait@4869f03a10a729307c98de0391a25177eef06855 # main
+        uses: https://git.ciepiela.org/dawid/ci-actions/regenerate-wait@a2027cf7b2d0eab0206166c418d3c9e9e97479f2 # main
         with:
           run: composer cs:check
           paths: app/moondot tests/php
 
       - name: Check the PHP with Psalm
-        uses: https://git.ciepiela.org/dawid/ci-actions/regenerate-wait@4869f03a10a729307c98de0391a25177eef06855 # main
+        uses: https://git.ciepiela.org/dawid/ci-actions/regenerate-wait@a2027cf7b2d0eab0206166c418d3c9e9e97479f2 # main
         with:
           run: composer psalm
           paths: psalm-baseline.xml
@@ -132,7 +132,7 @@ jobs:
         run: docker run --rm -v "$PWD:/work" -w /work docker.io/library/node:26-bookworm sh -c "npm ci --no-audit --no-fund && npm run build"
 
       - name: Check the app on Nextcloud ${{ matrix.nextcloud }}
-        uses: https://git.ciepiela.org/dawid/ci-actions/nextcloud-app-server@4869f03a10a729307c98de0391a25177eef06855 # main
+        uses: https://git.ciepiela.org/dawid/ci-actions/nextcloud-app-server@a2027cf7b2d0eab0206166c418d3c9e9e97479f2 # main
         with:
           app-id: moondot
           nextcloud: ${{ matrix.nextcloud }}
