@@ -47,7 +47,7 @@ class SettingsService {
 	public function setRoot(string $uid, string $root): string {
 		$root = '/' . trim($root, '/');
 		if ($root === '/') {
-			throw WikiException::invalid($this->l->t('The wiki root cannot be the top folder of your files.'));
+			throw WikiException::invalid($this->l->t('The Moondot folder cannot be the top folder of your files.'));
 		}
 		if (!Paths::isValid(substr($root, 1))) {
 			throw WikiException::invalid($this->l->t('This is not a valid folder path.'));
@@ -58,7 +58,7 @@ class SettingsService {
 			throw WikiException::notFound($this->l->t('The folder was not found.'));
 		}
 		if (!$node instanceof Folder) {
-			throw WikiException::invalid($this->l->t('The wiki root must be a folder.'));
+			throw WikiException::invalid($this->l->t('Choose a folder, not a file.'));
 		}
 		$this->config->setValueString($uid, Application::APP_ID, self::KEY_ROOT, $root);
 		return $root;

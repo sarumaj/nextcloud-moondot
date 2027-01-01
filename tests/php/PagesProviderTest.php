@@ -65,7 +65,7 @@ class PagesProviderTest extends FilesTestCase {
 
 	public function testResultsOpenThePageInTheApp(): void {
 		$result = $this->provider()->search($this->user(), $this->query('garden'))->jsonSerialize();
-		$this->assertSame('Wiki pages', $result['name']);
+		$this->assertSame('Moondot pages', $result['name']);
 		$this->assertFalse($result['isPaginated']);
 		$entries = array_map(static fn ($entry) => $entry->jsonSerialize(), $result['entries']);
 		$this->assertSame(['Garden', 'Plan', 'My recipes'], array_column($entries, 'title'));

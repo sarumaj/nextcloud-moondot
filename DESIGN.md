@@ -1,13 +1,14 @@
 # Moondot: design
 
-Moondot is a Nextcloud app that turns a folder of the user's Files (the *wiki root*) into a
-Markdown wiki. It takes over the behaviour of [Markdown Wiki][upstream] 0.1.2 (`markdown_wiki`,
-AGPL-3.0-or-later, by João Sacramento), which is recorded in [docs/parity.md](docs/parity.md),
-fixes its bugs, and adds what such a wiki misses: an editor with full Markdown syntax
-highlighting and a choice of layouts, Obsidian's properties (the YAML frontmatter) shown and
-edited as a panel, and the features ranked in [Beyond parity](#beyond-parity). Of Obsidian's
-syntax beyond the properties it reads wikilinks (decided by the owner on 2026-12-30, see
-[Wikilinks](#wikilinks)); no graph, canvas or plugins.
+Moondot is a Nextcloud app that shows a folder of the user's Files (the *Moondot folder*) as
+Markdown pages. Its words are the README's [Terms](README.md#terms); the code and the API keep the
+shorter `root` for the Moondot folder and call paths inside it *wiki paths*. It takes over the
+behaviour of [Markdown Wiki][upstream] 0.1.2 (`markdown_wiki`, AGPL-3.0-or-later, by João
+Sacramento), which is recorded in [docs/parity.md](docs/parity.md), fixes its bugs, and adds what
+such a wiki misses: an editor with full Markdown syntax highlighting and a choice of layouts,
+Obsidian's properties (the YAML frontmatter) shown and edited as a panel, and the features ranked in
+[Beyond parity](#beyond-parity). Of Obsidian's syntax beyond the properties it reads wikilinks
+(decided by the owner on 2026-12-30, see [Wikilinks](#wikilinks)); no graph, canvas or plugins.
 
 Moondot is written anew; no code of Markdown Wiki is copied. Its behaviour was studied in a
 running Nextcloud and from its source.
@@ -61,7 +62,7 @@ exception into JSON. The logic is in services that tests can run without Nextclo
 | --------------------------- | ---------------------------------------------------------------------------- |
 | `Controller\PageController` | The app's page; every `/apps/moondot/…` page URL (deep links) loads it.      |
 | `Controller\ApiController`  | The JSON API below; CSRF checked (no `#[NoCSRFRequired]` on API routes).     |
-| `Service\SettingsService`   | The wiki root and the editor layout, in `IUserConfig` (`moondot`).           |
+| `Service\SettingsService`   | The Moondot folder and the editor layout, in `IUserConfig` (`moondot`).      |
 | `Service\WikiRoot`          | Resolves wiki paths to nodes, and nodes back to wiki paths: the sandbox.     |
 | `Service\WikiService`       | List, read, save (with a version check), create, rename, move, copy, delete. |
 | `Service\SearchService`     | Names, tags, aliases and contents of the pages, with limits.                 |
@@ -70,7 +71,7 @@ exception into JSON. The logic is in services that tests can run without Nextclo
 
 #### The path sandbox
 
-The API speaks only in **wiki paths**: relative to the wiki root, `/`-separated, no leading
+The API speaks only in **wiki paths**: relative to the Moondot folder, `/`-separated, no leading
 slash (`Notes/Recipes.md`; `""` is the root). Absolute paths of the user's Files never come in
 from the browser except when the root itself is chosen.
 
@@ -208,7 +209,7 @@ text-overflow: ellipsis; white-space: nowrap` and the whole name as its `title`;
 level and is capped (after 8 levels it no longer grows), so deep trees do not squeeze the names
 to nothing. The pane is `NcAppNavigation`'s: on a phone it is a drawer with the menu button.
 
-Folders load when opened; the open folders are kept in `localStorage` per wiki root, so a
+Folders load when opened; the open folders are kept in `localStorage` per Moondot folder, so a
 reload or a deep link opens the tree where it was. The right-click menu and the row's `⋯` menu
 are the same `NcActions` list.
 
@@ -230,7 +231,7 @@ it, and opens after 700 ms of hovering.
   the headings').
 - Heading ids: one slug function and one counter for the renderer and the table of contents
   (Markdown Wiki's could disagree, parity: B-15). The contents list h1 to h3.
-- Images: relative paths resolve from the page's folder, `/…` from the wiki root, and become
+- Images: relative paths resolve from the page's folder, `/…` from the Moondot folder, and become
   WebDAV URLs; paths that leave the root stay as they are and do not load.
 - Links: a relative link to a page opens it in the app (with its `#heading`); a relative link to
   another file opens its download; external links open in a new tab with `rel=noopener`.
@@ -311,9 +312,9 @@ key becomes a property; its type is, in this order:
 
 1. `tags`, `aliases`, `cssclasses` (and the old `tag`, `alias`, `cssclass`): lists (a text is
    cut at commas, tags at spaces too, as Obsidian reads it);
-2. the type Obsidian recorded in the vault, when the wiki root (or a folder above the page, up
-   to the root) has `.obsidian/types.json`, which the API reads with the page (`text`,
-   `multitext`, `number`, `checkbox`, `date`, `datetime`, `tags`, `aliases`);
+2. the type Obsidian recorded in the vault, when the Moondot folder (or a folder above the page, up
+   to the root) has `.obsidian/types.json`, which the API reads with the page (`text`, `multitext`,
+   `number`, `checkbox`, `date`, `datetime`, `tags`, `aliases`);
 3. else the value's shape: a sequence a list, a boolean a checkbox, a number a number,
    `YYYY-MM-DD` a date, `YYYY-MM-DDTHH:mm[:ss]` a date and time, everything else text; an empty
    value is text.
@@ -395,17 +396,17 @@ Obsidian's `[[Page]]`, `[[Page|text]]`, `[[Page#Heading]]`, `[[Page#^block]]` an
 and the embeds `![[image.png]]` and `![[image.png|300]]`, in the view and the preview
 (`src/markdown/wikilinks.js`, a `marked` extension):
 
-- **Found by name** anywhere in the wiki root, as Obsidian: case ignored, with or without `.md`;
-  `[[Garden/Plan]]` matches the paths ending so; of several matches the one in the linking
-  page's folder wins, then the shortest path. The names are the ones `GET pages` lists (pages
-  and images); other files are linked as written, from the page's folder.
-- **Rendered as ordinary links** from the wiki root (`/Projects/Plan.md#heading`), which the
+- **Found by name** anywhere in the Moondot folder, as Obsidian: case ignored, with or without
+  `.md`; `[[Garden/Plan]]` matches the paths ending so; of several matches the one in the linking
+  page's folder wins, then the shortest path. The names are the ones `GET pages` lists (pages and
+  images); other files are linked as written, from the page's folder.
+- **Rendered as ordinary links** from the Moondot folder (`/Projects/Plan.md#heading`), which the
   sanitiser's link rewriting turns into the app's links and WebDAV URLs, as written links are.
   `#Heading` goes to the heading's id (one slug as the page's headings): of several headings
   with that text the first, and of Obsidian's `#Part#Heading` the last part only. A block
   reference (`#^id`) goes to the page, as blocks have no ids here. `[[x]](url)` and wikilinks
   inside a link's text stay Markdown links.
-- **A link to no page** is shown fainter; a click opens *New Markdown file* with its name, in
+- **A link to no page** is shown fainter; a click opens *New page* with its name, in
   the linking page's folder (or the folder it names, when that holds pages).
 - **Embeds:** images are shown, sized by `|width` or `|widthxheight`; an embedded page
   (`![[Page]]`) is a link for now (transclusion is later).
@@ -454,7 +455,7 @@ nothing in it is not shown.
   `PROPPATCH` of `oc:favorite`, so Nextcloud's events and activities are the same (a property
   refused inside the 207 answer is an error too); `GET favorites` reads them on the server
   (`ITagManager`, the `files` tags of the user; of the user's first 5,000) and lists all those
-  inside the wiki root, folders first, so the list also says which entries are favourites. The
+  inside the Moondot folder, folders first, so the list also says which entries are favourites. The
   alternative, a list in the user's app config, would be a second kind of favourite that Files
   does not know.
 - **Recent pages** are the last ten pages opened, per user, in the user's app config

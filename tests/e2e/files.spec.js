@@ -39,8 +39,8 @@ test.beforeEach(async ({ page }) => {
 test('the create menu: a new page in a chosen folder opens in the editor', async ({ page }) => {
 	await page.goto('/index.php/apps/moondot/')
 	await page.getByRole('button', { name: 'Create' }).click()
-	await page.getByRole('menuitem', { name: 'New Markdown file' }).click()
-	const dialog = page.getByRole('dialog', { name: 'New Markdown file' })
+	await page.getByRole('menuitem', { name: 'New page' }).click()
+	const dialog = page.getByRole('dialog', { name: 'New page' })
 	await dialog.getByLabel('File name').fill('Fresh page')
 	await dialog.locator('.folder-chooser__name', { hasText: 'Notes' }).click()
 	await shot(page, 'files-create')
@@ -52,7 +52,7 @@ test('the create menu: a new page in a chosen folder opens in the editor', async
 	// A name that is taken: the server's message, nothing overwritten.
 	await page.getByRole('button', { name: 'Cancel' }).click()
 	await page.getByRole('button', { name: 'Create' }).click()
-	await page.getByRole('menuitem', { name: 'New Markdown file' }).click()
+	await page.getByRole('menuitem', { name: 'New page' }).click()
 	await dialog.getByLabel('File name').fill('Fresh page.md')
 	await dialog.locator('.folder-chooser__name', { hasText: 'Notes' }).click()
 	await dialog.getByRole('button', { name: 'Create' }).click()

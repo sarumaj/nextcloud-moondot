@@ -35,7 +35,7 @@ test('wikilinks go to pages and headings found by name; images are embedded', as
 test('a wikilink to no page creates it', async ({ page }) => {
 	await page.goto(PAGE)
 	await page.locator('.page-view .moondot-markdown a.moondot-wikilink--new').click()
-	const dialog = page.getByRole('dialog', { name: 'New Markdown file' })
+	const dialog = page.getByRole('dialog', { name: 'New page' })
 	await expect(dialog.getByLabel('File name')).toHaveValue('Seedlings to buy')
 	await dialog.getByRole('button', { name: 'Create' }).click()
 	await expect(page).toHaveURL(/\/p\/Projects\/Markdown\/Seedlings%20to%20buy\.md\?edit$/)

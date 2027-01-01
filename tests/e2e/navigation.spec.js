@@ -17,7 +17,11 @@ test('first run: the root is chosen with the folder picker', async ({ page }) =>
 		data: { root: '/Wiki' },
 	})
 	await page.goto('/index.php/apps/moondot/')
-	await page.getByRole('button', { name: 'Change wiki root' }).click()
+	// The navigation's header: the Moondot folder's name and path, and a button to change it.
+	const header = page.getByRole('region', { name: 'Moondot folder' })
+	await expect(header).toContainText('Wiki')
+	await expect(header).toContainText('/Wiki')
+	await header.getByRole('button', { name: 'Change folder' }).click()
 	const picker = page.getByRole('dialog')
 	await expect(picker).toBeVisible()
 	// Only folders are offered.

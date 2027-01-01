@@ -29,7 +29,7 @@ const crumbs = computed(() => {
 
 <template>
 	<NcBreadcrumbs class="wiki-breadcrumbs" :aria-label="t('Location')">
-		<NcBreadcrumb :name="store.settings.rootName || t('Wiki')" :to="routeTo('', 'folder')" />
+		<NcBreadcrumb :name="store.settings.rootName || t('Moondot folder')" :to="routeTo('', 'folder')" />
 		<NcBreadcrumb
 			v-for="crumb in crumbs"
 			:key="crumb.path"

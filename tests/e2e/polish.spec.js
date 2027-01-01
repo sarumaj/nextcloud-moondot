@@ -93,7 +93,7 @@ test('German (du and Sie) and Polish', async ({ page }) => {
 		await setLanguage(page, 'de')
 		await page.goto(view('Home.md'))
 		await expect(page.locator('.page-view__edit')).toHaveText('Bearbeiten')
-		await expect(page.getByRole('button', { name: 'Wiki-Stammordner ändern' })).toBeVisible()
+		await expect(page.getByRole('region', { name: 'Moondot-Ordner' }).getByRole('button', { name: 'Ordner wechseln' })).toBeVisible()
 		await shot(page, 'german')
 		const sayFormal = () => page.evaluate(() => window.t('moondot', 'You have unsaved changes. Do you want to discard them?'))
 		expect(await sayFormal()).toBe('Du hast ungespeicherte Änderungen. Möchtest du sie verwerfen?')
@@ -105,6 +105,7 @@ test('German (du and Sie) and Polish', async ({ page }) => {
 		await setLanguage(page, 'pl')
 		await page.reload()
 		await expect(page.locator('.page-view__edit')).toHaveText('Edytuj')
+		await expect(page.getByRole('region', { name: 'Folder Moondot' }).getByRole('button', { name: 'Zmień folder' })).toBeVisible()
 	} finally {
 		await setLanguage(page, 'en')
 	}

@@ -38,7 +38,7 @@ class PagesProvider implements IProvider {
 	}
 
 	public function getName(): string {
-		return $this->l->t('Wiki pages');
+		return $this->l->t('Moondot pages');
 	}
 
 	public function getOrder(string $route, array $routeParameters): int {

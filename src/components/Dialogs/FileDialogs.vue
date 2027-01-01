@@ -88,7 +88,7 @@ function moveDisabled(path) {
 const title = computed(() => {
 	const value = current.value
 	return {
-		create: value?.type === 'folder' ? t('New folder') : t('New Markdown file'),
+		create: value?.type === 'folder' ? t('New folder') : t('New page'),
 		rename: t('Rename'),
 		move: t('Move'),
 		delete: t('Delete'),

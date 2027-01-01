@@ -118,7 +118,7 @@ test("Nextcloud's unified search finds the wiki's pages and opens them in the ap
 	})
 	expect(response.ok()).toBeTruthy()
 	const { ocs } = await response.json()
-	expect(ocs.data.name).toBe('Wiki pages')
+	expect(ocs.data.name).toBe('Moondot pages')
 	const plan = ocs.data.entries.find((entry) => entry.title === 'Plan')
 	expect(plan.resourceUrl).toMatch(/\/apps\/moondot\/p\/Projects\/Garden\/Plan\.md$/)
 	// The header's search lists them too; a result opens the page. Nextcloud 33 and later have
@@ -134,7 +134,7 @@ test("Nextcloud's unified search finds the wiki's pages and opens them in the ap
 		await expect(page.getByRole('dialog', { name: 'Unified search' }).getByRole('textbox')).toBeFocused()
 	}
 	await page.keyboard.type('garden')
-	const wiki = page.getByRole('listbox', { name: 'Wiki pages' }).or(page.getByRole('list', { name: 'Wiki pages' }))
+	const wiki = page.getByRole('listbox', { name: 'Moondot pages' }).or(page.getByRole('list', { name: 'Moondot pages' }))
 	const entry = wiki.getByRole('link', { name: /^Plan/ })
 	await expect(entry).toBeVisible({ timeout: 15000 })
 	// A content match reads as text, not as Markdown.

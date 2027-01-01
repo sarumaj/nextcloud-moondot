@@ -27,15 +27,15 @@ class WikiRoots {
 	public function open(string $uid): Wiki {
 		$root = $this->settings->getRoot($uid);
 		if ($root === '') {
-			throw WikiException::unconfigured($this->l->t('No wiki root is chosen yet.'));
+			throw WikiException::unconfigured($this->l->t('No Moondot folder is chosen yet.'));
 		}
 		try {
 			$node = $this->rootFolder->getUserFolder($uid)->get($root);
 		} catch (NotFoundException|NotPermittedException) {
-			throw WikiException::notFound($this->l->t('The wiki root "%s" was not found. Choose it again.', [$root]));
+			throw WikiException::notFound($this->l->t('The Moondot folder "%s" was not found. Choose it again.', [$root]));
 		}
 		if (!$node instanceof Folder) {
-			throw WikiException::notFound($this->l->t('The wiki root "%s" was not found. Choose it again.', [$root]));
+			throw WikiException::notFound($this->l->t('The Moondot folder "%s" was not found. Choose it again.', [$root]));
 		}
 		return new Wiki($node, $this->l);
 	}

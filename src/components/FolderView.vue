@@ -20,7 +20,7 @@ const props = defineProps({
 })
 
 const folder = computed(() => store.folders[props.path])
-const name = computed(() => props.path === '' ? (store.settings.rootName || t('Wiki')) : props.path.split('/').pop())
+const name = computed(() => props.path === '' ? (store.settings.rootName || t('Moondot folder')) : props.path.split('/').pop())
 const typeLabel = (entry) => entry.type === 'folder' ? t('Folder') : entry.kind === 'markdown' ? t('Markdown') : t('File')
 
 watch(() => props.path, (path) => {

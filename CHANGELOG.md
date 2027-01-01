@@ -4,6 +4,14 @@
 
 ## Unreleased
 
+### Changed
+
+- **view:** Moondot speaks its own words instead of Markdown Wiki's (the README's Terms): the
+  *Moondot folder* instead of the wiki root, *New page* instead of New Markdown file, Nextcloud's
+  search lists *Moondot pages*. The navigation's header shows the folder's name and path with a
+  button to change it; the first run asks to choose a folder for Moondot. The settings and the
+  API are unchanged: the chosen folder, the URLs and links stay as they were.
+
 ## 0.1.0 - 2026-12-31
 
 ### Added

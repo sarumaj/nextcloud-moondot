@@ -63,6 +63,21 @@ describe.each(['de', 'de_DE', 'pl'])('%s', (language) => {
 	})
 })
 
+// Moondot has its own words (README, Terms): the Moondot folder, not a wiki or its root.
+describe('terms', () => {
+	const borrowed = /\bwiki\b|\bwikis\b|wiki root|Stammordner|folder główny/i
+
+	it.each(['de', 'de_DE', 'pl'])('%s: no text speaks of a wiki', (language) => {
+		const bundle = JSON.parse(readFileSync(join(root, 'app', 'moondot', 'l10n', `${language}.json`), 'utf8')).translations
+		const found = Object.entries(bundle).filter(([text, translation]) => borrowed.test(text) || [translation].flat().some((form) => borrowed.test(form)))
+		expect(found).toEqual([])
+	})
+
+	it('the app\'s texts do not either', () => {
+		expect(texts().filter((text) => borrowed.test(text))).toEqual([])
+	})
+})
+
 // Nextcloud's two German: de addresses the user as du, de_DE (Deutsch (Sie)) as Sie; it picks
 // one by the user's language setting.
 describe('de_DE', () => {

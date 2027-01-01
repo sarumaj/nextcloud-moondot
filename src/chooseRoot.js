@@ -14,7 +14,7 @@ import { setRoot, store } from './store.js'
 export async function chooseRoot() {
 	let path
 	try {
-		path = await getFilePickerBuilder(t('Choose the wiki root'))
+		path = await getFilePickerBuilder(t('Choose the Moondot folder'))
 			.setMultiSelect(false)
 			.allowDirectories(true)
 			// Only folders are shown; the folder open in the picker is the one chosen.

@@ -234,7 +234,7 @@ class WikiService {
 	 */
 	public function copy(Wiki $wiki, string $from): array {
 		if ($from === '') {
-			throw WikiException::invalid($this->l->t('The wiki root cannot be duplicated.'));
+			throw WikiException::invalid($this->l->t('The Moondot folder cannot be duplicated.'));
 		}
 		$node = $wiki->resolve($from);
 		$parent = $wiki->folder(Paths::parent($from));
@@ -381,7 +381,7 @@ class WikiService {
 	 */
 	private function changeable(Wiki $wiki, string $path): Node {
 		if ($path === '') {
-			throw WikiException::invalid($this->l->t('The wiki root itself cannot be changed here.'));
+			throw WikiException::invalid($this->l->t('The Moondot folder itself cannot be changed here.'));
 		}
 		$node = $wiki->resolve($path);
 		if (!$node->isDeletable()) {
@@ -413,7 +413,7 @@ class WikiService {
 	private function entryOrFail(Wiki $wiki, Node $node): array {
 		$entry = $this->entry($wiki, $node);
 		if ($entry === null) {
-			throw WikiException::forbidden($this->l->t('This is outside the wiki.'));
+			throw WikiException::forbidden($this->l->t('This is outside the Moondot folder.'));
 		}
 		return $entry;
 	}

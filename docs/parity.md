@@ -5,8 +5,9 @@ Nextcloud 35.0.4 (the official `nextcloud:35-apache` image) with Playwright (Chr
 1280×800, and 390×844 for the phone), with a demo wiki of nested folders, long names, a page
 with Obsidian properties, code, a Mermaid diagram, a table, task lists and an image; and read
 from its source (commit `003f42b`). Moondot keeps every item marked **keep**; items marked
-**fix** are bugs it does not keep, **new** what it adds. Texts in quotes are the exact English
-strings.
+**fix** are bugs it does not keep, **new** what it adds; **own words** marks behaviour it keeps
+in its own terms (the README's [Terms](../README.md#terms)). Texts in quotes are the exact English
+strings of Markdown Wiki.
 
 [upstream]: https://github.com/JoaoMSacramento/markdown-wiki
 
@@ -16,11 +17,11 @@ strings.
 
 | Id  | Behaviour                                                                                                                                                                  | Moondot           |
 | --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
-| W-1 | Without a root the main area says "Configure your Wiki", "Choose a folder from your Nextcloud Files to use as the root of your Markdown Wiki." and has "Choose Wiki Root". | keep              |
-| W-2 | The root is chosen with Nextcloud's file picker ("Choose Wiki Root", button "Select folder"); it is per user.                                                              | keep              |
+| W-1 | Without a root the main area says "Configure your Wiki", "Choose a folder from your Nextcloud Files to use as the root of your Markdown Wiki." and has "Choose Wiki Root". | keep, own words   |
+| W-2 | The root is chosen with Nextcloud's file picker ("Choose Wiki Root", button "Select folder"); it is per user.                                                              | keep, own words   |
 | W-3 | The picker also lets files be picked, which the server then refuses.                                                                                                       | fix: folders only |
-| W-4 | Files' top folder (`/`) cannot be the root ("Wiki Root cannot be the root of your Files.").                                                                                | keep              |
-| W-5 | The navigation shows "Wiki Root", the root's name and path, and "Change Wiki Root".                                                                                        | keep              |
+| W-4 | Files' top folder (`/`) cannot be the root ("Wiki Root cannot be the root of your Files.").                                                                                | keep, own words   |
+| W-5 | The navigation shows "Wiki Root", the root's name and path, and "Change Wiki Root".                                                                                        | keep, own words   |
 | W-6 | Changing the root with unsaved changes asks first.                                                                                                                         | keep              |
 
 ![The root picker](parity/upstream-02-root-picker.png)
@@ -134,10 +135,10 @@ layouts, the highlighting, saving, the conflict and the dialog):
 
 | Id   | Behaviour                                                                                                                                                        | Moondot                   |
 | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
-| M-2  | "+" ("Create"): "New Markdown file", "New folder", "Upload file", "Upload folder", into the current folder.                                                      | keep                      |
+| M-2  | "+" ("Create"): "New Markdown file", "New folder", "Upload file", "Upload folder", into the current folder.                                                      | keep, own words           |
 | M-3  | The create dialog: a name ("File name" / "Folder name"), "Create in" with a folder tree, "Cancel", "Create"; `.md` added.                                        | keep                      |
 | M-4  | A new page opens in the editor; a new folder opens in the tree and the folder view.                                                                              | keep                      |
-| M-5  | Right-click menu of a folder: Open; New Markdown file, New folder, Upload file, Upload folder; Rename, Copy path, Move, Duplicate, Download; Properties, Delete. | keep                      |
+| M-5  | Right-click menu of a folder: Open; New Markdown file, New folder, Upload file, Upload folder; Rename, Copy path, Move, Duplicate, Download; Properties, Delete. | keep, own words           |
 | M-6  | Of a page: Open, Open in editor; Rename, Copy path, Copy Markdown link, Move, Duplicate, Download; Properties, Delete.                                           | keep                      |
 | M-7  | Of another file: Open; Rename, Copy path, Move, Duplicate, Download; Properties, Delete.                                                                         | keep                      |
 | M-8  | Rename keeps `.md`; Move has a folder tree and refuses a folder into itself; Duplicate names "X (copy).md", "X (copy 2).md".                                     | keep                      |

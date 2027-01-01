@@ -27,7 +27,7 @@ import { t } from '../../l10n.js'
 			<template #icon>
 				<NcIconSvgWrapper :path="mdiFilePlusOutline" :size="20" />
 			</template>
-			{{ t('New Markdown file') }}
+			{{ t('New page') }}
 		</NcActionButton>
 		<NcActionButton closeAfterClick @click="newFolder()">
 			<template #icon>

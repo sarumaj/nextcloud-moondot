@@ -14,14 +14,14 @@ import { t } from '../l10n.js'
 <template>
 	<NcEmptyContent
 		class="first-run"
-		:name="t('Configure your wiki')"
-		:description="t('Choose a folder from your Nextcloud Files to use as the root of your wiki.')">
+		:name="t('Choose a folder for Moondot')"
+		:description="t('Moondot shows the Markdown files of one folder of your Nextcloud Files as pages. You can change the folder later.')">
 		<template #icon>
 			<NcIconSvgWrapper :path="mdiBookOpenPageVariantOutline" />
 		</template>
 		<template #action>
 			<NcButton variant="primary" @click="chooseRoot">
-				{{ t('Choose wiki root') }}
+				{{ t('Choose folder') }}
 			</NcButton>
 		</template>
 	</NcEmptyContent>
