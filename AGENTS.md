@@ -1,8 +1,8 @@
 # Moondot
 
-The Nextcloud app `moondot`: a Markdown wiki on a folder of the user's Nextcloud Files, with a
-navigation tree, a rendered view, an editor with preview, search, file management, and a panel
-for Obsidian's properties (YAML frontmatter). The design is in `DESIGN.md`.
+The Nextcloud app `moondot`: Markdown pages from one folder of the user's Nextcloud Files (the
+*Moondot folder*), with a navigation tree, a rendered view, an editor with preview, search, file
+management, and a panel for Obsidian's properties (YAML frontmatter). The design is in `DESIGN.md`.
 
 ## Layout
 

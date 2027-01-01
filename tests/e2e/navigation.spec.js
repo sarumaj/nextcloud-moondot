@@ -14,10 +14,14 @@ test('first run: the root is chosen with the folder picker', async ({ page }) =>
 		.catch(() => {}) // '' is refused: the root stays as it is
 	await page.request.put('/index.php/apps/moondot/api/v1/settings', {
 		headers: { requesttoken: await page.evaluate(() => window.OC.requestToken) },
-		data: { root: '/Wiki' },
+		data: { root: '/Notebook' },
 	})
 	await page.goto('/index.php/apps/moondot/')
-	await page.getByRole('button', { name: 'Change wiki root' }).click()
+	// The navigation's header: the Moondot folder's name and path, and a button to change it.
+	const header = page.getByRole('region', { name: 'Moondot folder' })
+	await expect(header).toContainText('Notebook')
+	await expect(header).toContainText('/Notebook')
+	await header.getByRole('button', { name: 'Change folder' }).click()
 	const picker = page.getByRole('dialog')
 	await expect(picker).toBeVisible()
 	// Only folders are offered.
@@ -112,7 +116,7 @@ test('links, deep links and the back button', async ({ page }) => {
 	await page.goto('/index.php/apps/moondot/p/Projects/')
 	await expect(page.locator('.folder-view__title')).toHaveText('Projects')
 	await page.locator('.wiki-breadcrumbs a').first().click()
-	await expect(page.locator('.folder-view__title')).toHaveText('Wiki')
+	await expect(page.locator('.folder-view__title')).toHaveText('Notebook')
 })
 
 test('All files and another file', async ({ page }) => {

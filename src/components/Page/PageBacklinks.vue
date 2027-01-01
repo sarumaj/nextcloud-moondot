@@ -58,7 +58,7 @@ watch(() => props.path, load, { immediate: true })
 			</li>
 		</ul>
 		<p v-if="answer.truncated" class="page-backlinks__note">
-			{{ t('Not every page of this large wiki was searched for links.') }}
+			{{ t('Not every page of this large Moondot folder was searched for links.') }}
 		</p>
 	</section>
 </template>

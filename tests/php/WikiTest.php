@@ -62,7 +62,7 @@ class WikiTest extends FilesTestCase {
 		$root->method('getPath')->willReturn(self::HOME . '/Wiki');
 		$root->method('get')->willReturn($outside);
 		$wiki = new Wiki($root, $this->l10n());
-		$this->expectExceptionObject(WikiException::forbidden('This is outside the wiki.'));
+		$this->expectExceptionObject(WikiException::forbidden('This is outside the Moondot folder.'));
 		$wiki->resolve('Mounted.md');
 	}
 

@@ -15,8 +15,8 @@ export async function login(page) {
 	await page.waitForURL(/\/apps\//)
 }
 
-/** Sets the wiki root through the API (as the app's picker does). */
-export async function setRoot(page, root = '/Wiki') {
+/** Sets the Moondot folder through the API (as the app's picker does). */
+export async function setRoot(page, root = '/Notebook') {
 	const token = await page.evaluate(() => window.OC.requestToken)
 	const response = await page.request.put('/index.php/apps/moondot/api/v1/settings', {
 		headers: { requesttoken: token },

@@ -32,7 +32,7 @@ const items = {
 	open: [t('Open'), mdiOpenInApp],
 	favorite: [t('Add to favourites'), mdiStarOutline],
 	edit: [t('Open in editor'), mdiPencilOutline],
-	newPage: [t('New Markdown file'), mdiFilePlusOutline],
+	newPage: [t('New page'), mdiFilePlusOutline],
 	newFolder: [t('New folder'), mdiFolderPlusOutline],
 	uploadFile: [t('Upload file'), mdiFileUploadOutline],
 	uploadFolder: [t('Upload folder'), mdiFolderUploadOutline],

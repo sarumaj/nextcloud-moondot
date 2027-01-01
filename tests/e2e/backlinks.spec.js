@@ -17,13 +17,13 @@ test('a page lists the pages linking to it, and counts a link written later', as
 	const backlinks = page.locator('.page-backlinks')
 	await expect(backlinks.getByRole('heading', { name: 'Linked from' })).toBeVisible()
 	// Not Code.md (code only) nor Other/Elsewhere.md (its [[Target]] is the Target beside it).
-	await expect(backlinks.locator('.page-backlinks__name')).toHaveText(['From link', 'From wiki'])
+	await expect(backlinks.locator('.page-backlinks__name')).toHaveText(['From link', 'From wikilink'])
 	await expect(backlinks.locator('.page-backlinks__folder').first()).toHaveText('Projects/Backlinks/Sub')
 	await backlinks.scrollIntoViewIfNeeded()
 	await shot(page, 'backlinks')
 
-	await backlinks.getByRole('link', { name: /From wiki/ }).click()
-	await expect(page).toHaveURL(/\/p\/Projects\/Backlinks\/From%20wiki\.md$/)
+	await backlinks.getByRole('link', { name: /From wikilink/ }).click()
+	await expect(page).toHaveURL(/\/p\/Projects\/Backlinks\/From%20wikilink\.md$/)
 	await expect(page.locator('.page-backlinks')).toHaveCount(0)
 
 	// The other Target is linked from the page beside it only.
@@ -41,7 +41,7 @@ test('a page lists the pages linking to it, and counts a link written later', as
 	await page.getByRole('button', { name: 'Cancel' }).click()
 	await page.locator('.page-view .moondot-markdown').getByRole('link', { name: 'real' }).click()
 	await expect(page).toHaveURL(/\/p\/Projects\/Backlinks\/Target\.md$/)
-	await expect(page.locator('.page-backlinks .page-backlinks__name')).toHaveText(['From link', 'Code', 'From wiki'])
+	await expect(page.locator('.page-backlinks .page-backlinks__name')).toHaveText(['From link', 'Code', 'From wikilink'])
 })
 
 test('the other page of the same name is linked from its neighbour only', async ({ page }) => {

@@ -1,10 +1,10 @@
 # Roadmap
 
 What Moondot could do next, beyond [parity](parity.md) and the first release's features in
-[DESIGN.md](../DESIGN.md#beyond-parity). Each item is ranked by value for the people using a
-Markdown wiki in Nextcloud against its effort (S: a day or less, M: a few days, L: a week or
-more). *Pick* means the item needs a decision first (scope, a dependency, or a change to the
-"files stay files" rule).
+[DESIGN.md](../DESIGN.md#beyond-parity). Each item is ranked by value for the people keeping
+Markdown pages in Nextcloud against its effort (S: a day or less, M: a few days, L: a week or more).
+*Pick* means the item needs a decision first (scope, a dependency, or a change to the "files stay
+files" rule).
 
 ## Done
 
@@ -35,7 +35,7 @@ more). *Pick* means the item needs a decision first (scope, a dependency, or a c
 | 2    | **Callouts** (`> [!note]`, `[!warning]`, foldable `[!tip]-`) rendered as Obsidian does                           | high   | S      | a `marked` extension, styled with Nextcloud's colours; seen as plain quotes in the review              |
 | 8    | **Tag index**: every tag with its pages; `#tag` chips lead there                                                 | medium | M      | from the search's scan                                                                                 |
 | 9    | **Page history** from Nextcloud's file versions: list, show, compare, restore                                    | high   | M      | the versions DAV API; a diff view                                                                      |
-| 10   | **Templates and a new page from a template** (a `Templates` folder in the wiki, `{{date}}` and `{{title}}`)      | medium | M      |                                                                                                        |
+| 10   | **Templates and a new page from a template** (a `Templates` folder, `{{date}}` and `{{title}}`)                  | medium | M      |                                                                                                        |
 | 11   | **Daily notes**: today's page in a chosen folder, from a template                                                | medium | S      | after 10                                                                                               |
 | 13   | **Rename-safe links**: moving or renaming a page offers to update the links to it                                | high   | L      | after 4 (same scan); relative links and wikilinks                                                      |
 | 14   | **Page embeds** `![[Page]]` (the page shown inside another; images are done)                                     | medium | M      | after 12 (done)                                                                                        |
@@ -43,11 +43,11 @@ more). *Pick* means the item needs a decision first (scope, a dependency, or a c
 | 16   | **Table helpers** in the editor: add/remove row and column, align, format the table                              | medium | M      |                                                                                                        |
 | 17   | **Scroll sync** between editor and preview in the two-pane layouts                                               | low    | M      |                                                                                                        |
 | 18   | **Accessibility audit** (axe in the e2e tests, screen reader pass, focus order of dialogs and tree)              | high   | M      | keyboard use is covered; no automated audit yet                                                        |
-| 19   | **Performance for very big wikis** (10 000 pages): virtualised tree and folder lists, a search index in app data | medium | L      | *Pick*: an index breaks "no index of our own"; 500 pages are fine today                                |
-| 20   | **Share a page**: Files' share dialog from the page; a public read-only rendering of a shared folder             | high   | S / L  | the dialog is S; a public wiki (no login) is L and needs its own security review                       |
+| 19   | **Performance for huge folders** (10 000 pages): virtualised tree and folder lists, a search index in app data   | medium | L      | *Pick*: an index breaks "no index of our own"; 500 pages are fine today                                |
+| 20   | **Share a page**: Files' share dialog from the page; a public read-only rendering of a shared folder             | high   | S / L  | the dialog is S; a public rendering (no login) is L and needs its own security review                  |
 | 21   | **Export** of a page or folder as HTML or PDF on the server                                                      | low    | L      | *Pick*: print to PDF covers a page today                                                               |
 | 22   | **Collaborative editing**: Nextcloud Text's live sessions, or a lock while a page is open in an editor           | medium | L      | *Pick*: a lock (WebDAV locks, `files_lock`) is M; real-time co-editing is L+                           |
 | 23   | **Offline and PWA**: open recent pages without a connection, queue saves                                         | low    | L      | *Pick*: Nextcloud's session and CSRF make offline writes hard; the desktop client covers files offline |
-| 24   | **Graph view** of the links                                                                                      | low    | M      | *Pick*: popular in Obsidian, little use in a family wiki                                               |
+| 24   | **Graph view** of the links                                                                                      | low    | M      | *Pick*: popular in Obsidian, little use for family pages                                               |
 
 Rank 1 and 2 are quick wins.

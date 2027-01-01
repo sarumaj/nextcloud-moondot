@@ -115,7 +115,7 @@ onMounted(async () => {
 
 <template>
 	<NcContent appName="moondot">
-		<NcAppNavigation :aria-label="t('Wiki')">
+		<NcAppNavigation :aria-label="t('Moondot folder')">
 			<template v-if="store.settings.root" #search>
 				<SearchBox @focus="searchFocused = $event" />
 			</template>

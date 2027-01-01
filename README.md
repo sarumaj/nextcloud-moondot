@@ -1,10 +1,10 @@
 # Moondot
 
-A Markdown wiki for Nextcloud: a folder of your files becomes a wiki with a navigation tree,
-pages rendered with tables, task lists, highlighted code and Mermaid diagrams, an editor with a
-live preview, full-text search, and the properties (frontmatter) that Obsidian writes, shown and
-edited as a panel. The pages stay ordinary `.md` files in Nextcloud Files. You can sync them,
-edit them in Obsidian or any other editor, and share them like any other file.
+Your Markdown pages in Nextcloud: Moondot shows one folder of your files as pages, with a navigation
+tree, pages rendered with tables, task lists, highlighted code and Mermaid diagrams, an editor with
+a live preview, full-text search, and the properties (frontmatter) that Obsidian writes, shown and
+edited as a panel. The pages stay ordinary `.md` files in Nextcloud Files. You can sync them, edit
+them in Obsidian or any other editor, and share them like any other file.
 
 ![A page with its properties, the tree and the contents](https://git.ciepiela.org/dawid/nextcloud-moondot/media/branch/main/screenshots/page.png)
 
@@ -13,12 +13,12 @@ edit them in Obsidian or any other editor, and share them like any other file.
 - **Navigation:** the folder tree (Markdown files only, or all files), breadcrumbs, previous
   and next page, a table of contents, and a link for every page and heading. The browser's back
   button works. Long names are cut short, so they never push the navigation sideways.
-- **Pages:** GitHub Flavored Markdown with tables, task lists, footnotes, highlighted code,
-  Mermaid diagrams, math (`$…$`, `$$…$$`), Obsidian's callouts (also foldable), images from the
-  wiki and links between pages, also Obsidian's wikilinks (`[[Page]]`, `![[image.png]]`), in
-  Nextcloud's light or dark theme. A wikilink to a page not written yet creates it. Renaming a
-  page does not change the links to it. Tasks are ticked right in the page. Under each page:
-  its words and reading time, and "Linked from", the pages that link to it.
+- **Pages:** GitHub Flavored Markdown with tables, task lists, footnotes, highlighted code, Mermaid
+  diagrams, math (`$…$`, `$$…$$`), Obsidian's callouts (also foldable), images from the Moondot
+  folder and links between pages, also Obsidian's wikilinks (`[[Page]]`, `![[image.png]]`), in
+  Nextcloud's light or dark theme. A wikilink to a page not written yet creates it. Renaming a page
+  does not change the links to it. Tasks are ticked right in the page. Under each page: its words
+  and reading time, and "Linked from", the pages that link to it.
 - **Editor:** CodeMirror with full Markdown highlighting and five layouts: editor, preview, side
   by side, or the editor above or below the preview. Your layout is remembered, and on a phone
   one pane shows at a time. It has a formatting bar and link completion for pages and headings,
@@ -31,7 +31,7 @@ edit them in Obsidian or any other editor, and share them like any other file.
   there for the rest. Only what you changed is written back: the other lines keep their bytes,
   comments and order.
 - **Favourites and recent pages** above the tree. The favourites are Nextcloud's own, so a
-  star in the wiki is a star in Files. The recent pages are the last ten you opened, on any
+  star in Moondot is a star in Files. The recent pages are the last ten you opened, on any
   device.
 - **Search** in names, tags (`#tag`), aliases and contents, with the match highlighted and your
   recent searches.
@@ -63,8 +63,9 @@ tar -xzf moondot-X.Y.Z.tar.gz -C /var/www/html/custom_apps
 sudo -u www-data php occ app:enable moondot
 ```
 
-Open Moondot from the app menu and choose the folder of your files that is your wiki. Each user
-chooses their own folder, and nothing else needs setting up.
+Open Moondot from the app menu and choose the folder of your files that Moondot shows, the
+*Moondot folder*. Each user chooses their own, and nothing else needs setting up. The button
+beside the folder's name at the top of the navigation changes it later.
 
 ## Using it with Obsidian
 
@@ -72,6 +73,19 @@ Point Moondot at the folder of an Obsidian vault and both work on the same files
 the vault's recorded property types and writes properties the way Obsidian writes them. It
 keeps any frontmatter it cannot show as fields (nested values, anchors) exactly as it is.
 Moondot does not use Obsidian's other settings or plugins.
+
+## Terms
+
+The words Moondot uses in its interface and documentation:
+
+| Term           | Meaning                                                                                        |
+| -------------- | ---------------------------------------------------------------------------------------------- |
+| Moondot folder | The one folder of your Nextcloud Files that Moondot shows; each user chooses their own.        |
+| Page           | A Markdown file (`.md`) in the Moondot folder: shown rendered, edited in the editor.           |
+| Tree           | The folders and pages of the Moondot folder in the navigation.                                 |
+| Properties     | A page's frontmatter: the YAML block at its top that Obsidian writes.                          |
+| Wikilink       | Obsidian's link between pages, `[[Page]]`, and its embed, `![[image.png]]`.                    |
+| Path           | Where a page or file is inside the Moondot folder (`Notes/Recipes.md`), as links and URLs use. |
 
 ## Development
 

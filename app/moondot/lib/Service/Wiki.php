@@ -39,7 +39,7 @@ class Wiki {
 	 */
 	public function resolve(string $path): Node {
 		if (!Paths::isValid($path)) {
-			throw WikiException::invalid($this->l->t('This is not a valid path in the wiki.'));
+			throw WikiException::invalid($this->l->t('This is not a valid path in the Moondot folder.'));
 		}
 		if ($path === '') {
 			return $this->root;
@@ -49,10 +49,10 @@ class Wiki {
 		} catch (NotFoundException) {
 			throw WikiException::notFound($this->l->t('"%s" was not found.', [Paths::name($path)]));
 		} catch (NotPermittedException|InvalidPathException) {
-			throw WikiException::invalid($this->l->t('This is not a valid path in the wiki.'));
+			throw WikiException::invalid($this->l->t('This is not a valid path in the Moondot folder.'));
 		}
 		if ($this->pathOf($node) === null) {
-			throw WikiException::forbidden($this->l->t('This is outside the wiki.'));
+			throw WikiException::forbidden($this->l->t('This is outside the Moondot folder.'));
 		}
 		return $node;
 	}
