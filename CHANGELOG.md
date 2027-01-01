@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.2.0 - 2027-01-01
+
 ### Changed
 
 - **view:** Moondot speaks its own words instead of Markdown Wiki's (the README's Terms): the
