@@ -54,8 +54,8 @@ done
 occ status --output=json | grep -q '"installed":true' || { docker logs "$name-nc" | tail -40; exit 1; }
 
 docker cp app/moondot "$name-nc:/var/www/html/custom_apps/moondot"
-docker cp tests/e2e/fixtures/Wiki "$name-nc:/var/www/html/data/admin/files/Wiki"
-docker exec -u root "$name-nc" chown -R www-data:www-data /var/www/html/custom_apps/moondot /var/www/html/data/admin/files/Wiki
+docker cp tests/e2e/fixtures/Notebook "$name-nc:/var/www/html/data/admin/files/Notebook"
+docker exec -u root "$name-nc" chown -R www-data:www-data /var/www/html/custom_apps/moondot /var/www/html/data/admin/files/Notebook
 occ app:disable firstrunwizard > /dev/null 2>&1 || true
 occ app:enable moondot
 occ files:scan admin > /dev/null

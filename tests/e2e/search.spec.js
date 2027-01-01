@@ -138,7 +138,7 @@ test("Nextcloud's unified search finds the wiki's pages and opens them in the ap
 	const entry = wiki.getByRole('link', { name: /^Plan/ })
 	await expect(entry).toBeVisible({ timeout: 15000 })
 	// A content match reads as text, not as Markdown.
-	await expect(wiki.getByRole('link', { name: /^Home/ })).toContainText('Welcome to the wiki. See Garden plan and Recipes.')
+	await expect(wiki.getByRole('link', { name: /^Home/ })).toContainText('Welcome to the notebook. See Garden plan and Recipes.')
 	await shot(page, 'unified-search')
 	await entry.click()
 	await expect(page).toHaveURL(/\/p\/Projects\/Garden\/Plan\.md$/)

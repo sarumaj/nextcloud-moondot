@@ -15,7 +15,7 @@ test.beforeEach(async ({ page }) => {
 /** Whether Files has the file as a favourite (WebDAV's oc:favorite, as Files reads it). */
 async function favoriteInFiles(page, path) {
 	const token = await page.evaluate(() => window.OC.requestToken)
-	const response = await page.request.fetch(`/remote.php/dav/files/${user}/Wiki/${path}`, {
+	const response = await page.request.fetch(`/remote.php/dav/files/${user}/Notebook/${path}`, {
 		method: 'PROPFIND',
 		headers: { Depth: '0', 'Content-Type': 'application/xml', requesttoken: token },
 		data: '<?xml version="1.0"?><d:propfind xmlns:d="DAV:" xmlns:oc="http://owncloud.org/ns"><d:prop><oc:favorite/></d:prop></d:propfind>',
