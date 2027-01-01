@@ -194,7 +194,7 @@ OC.L10N.register(
 		"Text file": "Plik tekstowy",
 		"The Moondot folder \"%s\" was not found. Choose it again.": "Nie znaleziono folderu Moondot „%s”. Wybierz go ponownie.",
 		"The Moondot folder cannot be duplicated.": "Folderu Moondot nie można zduplikować.",
-		"The Moondot folder cannot be the top folder of your files.": "Folder Moondot nie może być najwyższym folderem twoich plików.",
+		"The Moondot folder cannot be the top folder of your files.": "Folder Moondot nie może być głównym folderem Twoich plików.",
 		"The Moondot folder itself cannot be changed here.": "Samego folderu Moondot nie można tu zmienić.",
 		"The favourite could not be changed: {error}": "Nie udało się zmienić ulubionych: {error}",
 		"The folder and everything in it go to the trash bin, from where they can be restored.": "Folder i cała jego zawartość trafią do kosza, skąd można je przywrócić.",

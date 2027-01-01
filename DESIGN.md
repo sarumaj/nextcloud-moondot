@@ -106,7 +106,7 @@ All under `/apps/moondot/api/v1`, JSON, the CSRF token in the `requesttoken` hea
 | `GET settings`        | `{root, rootName, layout}` (`root`: the path in Files, or `""`).      |
 | `PUT settings`        | `{root}`, `{layout}` or both: sets them; returns as GET.              |
 | `GET tree?path=&all=` | One folder's entries, folders first; `.md` only unless `all=1`.       |
-| `GET pages`           | `{pages, images}`: every page and image of the wiki (links, embeds).  |
+| `GET pages`           | `{pages, images}`: every page and image (links, embeds).              |
 | `GET page?path=`      | `{path, name, content, etag, mtime, permissions}` of a `.md` file.    |
 | `PUT page`            | `{path, content, etag}`: saves if `etag` is the file's; else 409.     |
 | `POST page`           | `{path}`: creates an empty page (409 if the name is taken).           |
@@ -118,11 +118,11 @@ All under `/apps/moondot/api/v1`, JSON, the CSRF token in the `requesttoken` hea
 | `GET backlinks?path=` | `{path, pages: [{path, content}], truncated}`: pages naming the page. |
 | `GET recent`          | `{pages}`: the user's recent pages, newest first (below).             |
 | `POST recent`         | `{path}`: a page was opened, first in the list; returns `{pages}`.    |
-| `GET favorites`       | `{entries}`: the user's favourites in the wiki, as `tree` entries.    |
+| `GET favorites`       | `{entries}`: the user's favourites in the folder, as `tree` entries.  |
 
-An entry of `tree` is `{name, path, type: folder/file, kind, mime, size, mtime, permissions}`,
-where `kind` is the icon's family (markdown, image, pdf, text, code, archive, file). The wiki
-root is never one of the paths a write may change or remove.
+An entry of `tree` is `{name, path, type: folder/file, kind, mime, size, mtime, permissions}`, where
+`kind` is the icon's family (markdown, image, pdf, text, code, archive, file). The Moondot folder is
+never one of the paths a write may change or remove.
 
 Uploads, downloads and the images inside pages use Nextcloud's WebDAV directly, with URLs made
 by `@nextcloud/router`'s `generateRemoteUrl('dav/files/<user>/…')`: they need no app code,
@@ -143,7 +143,7 @@ refused (an empty page is sent as `""`).
 
 #### Search
 
-`SearchService` finds the wiki's pages with one file cache query
+`SearchService` finds the Moondot folder's pages with one file cache query
 (`$root->searchByMime('text/markdown')`, which also finds `.markdown`) instead of walking every
 folder, then:
 
@@ -373,10 +373,10 @@ The PHP tests use fakes of the Files API that behave as Nextcloud's do: the same
 `getRelativePath()` returning null outside, `get()` refusing `..`; those answers were recorded
 against a real Nextcloud (`tests/server/check.py` checks the same cases through HTTP).
 
-The end-to-end tests start the official `nextcloud` image with the built app mounted, seed a
-wiki (tests/e2e/fixtures: nested folders, long names, frontmatter of every type, code, Mermaid,
-images, links), and run Playwright in Microsoft's Playwright image on the same Docker network.
-Each slice of the work adds its cases, with screenshots before (Markdown Wiki) and after.
+The end-to-end tests start the official `nextcloud` image with the built app mounted, seed a Moondot
+folder (tests/e2e/fixtures: nested folders, long names, frontmatter of every type, code, Mermaid,
+images, links), and run Playwright in Microsoft's Playwright image on the same Docker network. Each
+slice of the work adds its cases, with screenshots before (Markdown Wiki) and after.
 
 ## Building and releasing
 
@@ -428,13 +428,13 @@ a link or wikilink (also a page embed) that the view opens as this page. Links i
 comments and the frontmatter do not count, as they are not links in the view (Obsidian also
 counts the frontmatter's `[[links]]`, which the properties panel does not show as links).
 
-- **One set of rules:** which page a link goes to depends on the linking page's folder and,
-  for a wikilink, on every name in the wiki (above). The server does not repeat these rules
-  and parses no Markdown: `GET backlinks?path=` returns the other pages whose text holds the
-  page's name without its extension (case ignored, also percent-encoded or as HTML character
-  references), with their text, and the browser renders each as the view does and keeps those
-  with an `a[data-page]` of this page (`src/backlinks.js`). So of two `Plan.md` in the wiki
-  each gets only the links that go to it.
+- **One set of rules:** which page a link goes to depends on the linking page's folder and, for a
+  wikilink, on every name in the Moondot folder (above). The server does not repeat these rules and
+  parses no Markdown: `GET backlinks?path=` returns the other pages whose text holds the page's name
+  without its extension (case ignored, also percent-encoded or as HTML character references), with
+  their text, and the browser renders each as the view does and keeps those with an `a[data-page]`
+  of this page (`src/backlinks.js`). So of two `Plan.md` in the Moondot folder each gets only the
+  links that go to it.
 - **No index of our own:** `BacklinkService` finds the pages as the search does (one file cache
   query) and keeps the text it read in Nextcloud's local memory cache per user, file id and
   etag (pages up to 64 KiB), so an edit or a rename counts the next time a page is shown. It
@@ -448,16 +448,16 @@ Above the tree, two sections that fold (remembered in the browser): **Favourites
 first) and **Recent pages** (folded at first, so the tree stays where it was). A section with
 nothing in it is not shown.
 
-- **Favourites are Nextcloud's own**, the ones Files' star sets: a favourite in the wiki is one
-  in Files and the other way round, on every device, and Files' *Favorites* view lists the wiki's
-  too. No list of our own is kept. The page's toolbar has a star, and each row's menu has *Add to
-  favourites* (files and folders). The browser sets it as Files does, with WebDAV's
+- **Favourites are Nextcloud's own**, the ones Files' star sets: a favourite in Moondot is one in
+  Files and the other way round, on every device, and Files' *Favorites* view lists the Moondot
+  folder's too. No list of our own is kept. The page's toolbar has a star, and each row's menu has
+  *Add to favourites* (files and folders). The browser sets it as Files does, with WebDAV's
   `PROPPATCH` of `oc:favorite`, so Nextcloud's events and activities are the same (a property
   refused inside the 207 answer is an error too); `GET favorites` reads them on the server
   (`ITagManager`, the `files` tags of the user; of the user's first 5,000) and lists all those
   inside the Moondot folder, folders first, so the list also says which entries are favourites. The
-  alternative, a list in the user's app config, would be a second kind of favourite that Files
-  does not know.
+  alternative, a list in the user's app config, would be a second kind of favourite that Files does
+  not know.
 - **Recent pages** are the last ten pages opened, per user, in the user's app config
   (`recent_pages`, lazy): kept with the root's file id, so another root starts a new list.
   The view reports each page it shows (`POST recent`); a move, rename or delete through the app
@@ -469,9 +469,9 @@ nothing in it is not shown.
 
 ## Beyond parity
 
-Features Markdown Wiki lacks that fit a Markdown wiki in Nextcloud, ranked by use against
-effort (S: a day or less, M: a few days, L: a week or more). **v1** are in the first release;
-*later* waits for the owner's word. Nothing here is Obsidian-specific.
+Features Markdown Wiki lacks that fit Markdown pages in Nextcloud, ranked by use against effort (S:
+a day or less, M: a few days, L: a week or more). **v1** are in the first release; *later* waits for
+the owner's word. Nothing here is Obsidian-specific.
 
 The *later* items and more, ranked again after the first release, are in
 [docs/ROADMAP.md](docs/ROADMAP.md).
@@ -485,7 +485,7 @@ The *later* items and more, ranked again after the first release, are in
 | 5    | Deep links to pages and headings, the browser's back button                                                             | S      | v1      |
 | 6    | Search with the match highlighted, tags and aliases searchable, `#tag`                                                  | S      | v1      |
 | 7    | Images and files by paste or drop into the editor: uploaded into an `attachments` folder beside the page, link inserted | M      | v1      |
-| 8    | Link autocomplete: after `](` the wiki's pages (and their headings after `#`), written as relative links                | M      | v1      |
+| 8    | Link autocomplete: after `](` the folder's pages (and their headings after `#`), written as relative links              | M      | v1      |
 | 9    | Table of contents also while editing, and from 1024 pixels on (Markdown Wiki: from 1281)                                | S      | v1      |
 | 10   | Keyboard shortcuts: `/` focuses the search, `e` edits, Escape leaves the editor; CodeMirror's own (above)               | S      | v1      |
 | 11   | Print: a print style sheet (navigation and toolbars hidden), so the browser prints or saves the page as PDF             | S      | v1      |
@@ -496,7 +496,7 @@ The *later* items and more, ranked again after the first release, are in
 | 16   | Rename-safe links: moving or renaming a page offers to update the relative links to it in the other pages               | L      | later   |
 | 17   | Task lists that can be ticked in the view (written back with the etag check)                                            | S      | later   |
 | 18   | Scrolling the preview with the editor in the two-pane layouts                                                           | M      | later   |
-| 19   | Sharing: *Share* opens the page in Files' sharing; a public, read-only wiki of a shared folder                          | S / L  | later   |
+| 19   | Sharing: *Share* opens the page in Files' sharing; a public, read-only rendering of a shared folder                     | S / L  | later   |
 | 20   | Export of a page or folder as HTML or PDF on the server                                                                 | L      | later   |
 
 ## Differences from Markdown Wiki
